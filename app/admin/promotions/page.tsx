@@ -205,7 +205,7 @@ function Coupons() {
 }
 
 function Events() {
-  const { events, saveEvent } = useAdmin();
+  const { events, saveEvent, deleteEvent } = useAdmin();
   const [form, setForm] = useState<PromoEvent>({ id: "", name: "", date: "", description: "", status: "Upcoming" });
   const [msg, setMsg] = useState("");
 
@@ -214,6 +214,7 @@ function Events() {
       <Panel>
         <h2 className="font-montserrat font-semibold text-xl tracking-wider p-4">Member Events</h2>
         <ul className="divide-y divide-white/10">
+          {events.length === 0 && <li className="p-4 font-serif text-white/60">No events yet.</li>}
           {events.map((ev) => (
             <li key={ev.id} className="p-4 flex flex-wrap justify-between gap-3">
               <div>
@@ -232,6 +233,13 @@ function Events() {
                   <option>Live</option>
                   <option>Ended</option>
                 </select>
+                <button
+                  type="button"
+                  onClick={() => confirm(`Delete "${ev.name}"?`) && deleteEvent(ev.id)}
+                  className="block ml-auto mt-2 text-xs text-red-400 underline"
+                >
+                  Delete
+                </button>
               </div>
             </li>
           ))}
@@ -240,10 +248,10 @@ function Events() {
       <Panel className="p-5">
         <form
           className="space-y-4"
-          onSubmit={(e) => {
+          onSubmit={async (e) => {
             e.preventDefault();
             if (!form.name.trim() || !form.date) return setMsg("Name and date are required.");
-            saveEvent({ ...form, id: `EV-${Date.now()}` });
+            await saveEvent({ ...form, id: "new" });
             setForm({ id: "", name: "", date: "", description: "", status: "Upcoming" });
             setMsg("Event added ✓");
           }}

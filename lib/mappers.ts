@@ -26,6 +26,8 @@ export interface ProductRow {
   allergens?: string[];
   shelf_life?: string;
   sweetness?: number;
+  gallery?: string[];
+  tags?: string[];
 }
 
 const title = (s: string) => s.charAt(0).toUpperCase() + s.slice(1).toLowerCase();
@@ -61,6 +63,8 @@ export function rowToProduct(r: ProductRow): Product & { stock: number; visible:
     allergens: r.allergens ?? [],
     shelfLife: r.shelf_life ?? "Refrigeration required",
     sweetness: r.sweetness ?? 3,
+    gallery: r.gallery ?? [],
+    tags: r.tags ?? [],
     wholesalePrice: Number(r.wholesale_price ?? 0),
     wholesaleMinQty: r.wholesale_min_qty ?? 12,
   };

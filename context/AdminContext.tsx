@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useState, ReactNode } from "react";
-import { AdminOrder, Coupon, OrderStatus, PromoEvent, seedEvents } from "@/lib/adminData";
+import { AdminOrder, Coupon, OrderStatus, PromoEvent } from "@/lib/adminData";
 import { supabase } from "@/lib/supabase";
 import { ProductRow, friendlyError, rowToProduct } from "@/lib/mappers";
 import { Product } from "@/types/models";
@@ -47,8 +47,11 @@ interface AdminContextType {
   coupons: Coupon[];
   saveCoupon: (coupon: Coupon, originalCode?: string) => Promise<string | null>;
   deleteCoupon: (code: string) => Promise<void>;
+  /** Save any product columns (snake_case, as in the products table). */
+  saveProductDetails: (productID: number, patch: Record<string, unknown>) => Promise<string | null>;
   events: PromoEvent[];
-  saveEvent: (event: PromoEvent) => void;
+  saveEvent: (event: PromoEvent) => Promise<void>;
+  deleteEvent: (id: string) => Promise<void>;
   reload: () => Promise<void>;
 }
 
@@ -61,20 +64,30 @@ export function AdminProvider({ children }: { children: ReactNode }) {
   const [orders, setOrders] = useState<AdminOrderFull[]>([]);
   const [products, setProducts] = useState<AdminProduct[]>([]);
   const [coupons, setCoupons] = useState<Coupon[]>([]);
-  const [events, setEvents] = useState<PromoEvent[]>(seedEvents);
+  const [events, setEvents] = useState<PromoEvent[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   const reload = useCallback(async () => {
-    const [o, p, c] = await Promise.all([
+    const [o, p, c, ev] = await Promise.all([
       supabase
         .from("orders")
         .select("id, order_number, customer_name, email, created_at, status, payment_status, total, is_wholesale, order_items(quantity, product_name, product_id, line_total)")
         .order("created_at", { ascending: false }),
       supabase.from("products").select("*").order("added_order"),
       supabase.from("coupons").select("*").order("created_at"),
+      supabase.from("promo_events").select("*").order("event_date"),
     ]);
-    const err = o.error ?? p.error ?? c.error;
+    const err = o.error ?? p.error ?? c.error ?? ev.error;
+    setEvents(
+      ((ev.data as Record<string, unknown>[]) ?? []).map((r) => ({
+        id: String(r.id),
+        name: r.name as string,
+        date: r.event_date as string,
+        description: r.description as string,
+        status: r.status as PromoEvent["status"],
+      }))
+    );
     setError(err ? friendlyError(err) : null);
 
     setOrders(
@@ -188,6 +201,33 @@ export function AdminProvider({ children }: { children: ReactNode }) {
     return null;
   }
 
+  async function saveProductDetails(productID: number, patch: Record<string, unknown>) {
+    const { error } = await supabase.from("products").update(patch).eq("id", productID);
+    if (error) return friendlyError(error);
+    await reload();
+    return null;
+  }
+
+  async function saveEvent(event: PromoEvent) {
+    const row = { name: event.name, event_date: event.date, description: event.description, status: event.status };
+    const isNew = !/^\d+$/.test(event.id);
+    if (!isNew) setEvents((list) => list.map((e) => (e.id === event.id ? event : e)));
+    const { error } = isNew
+      ? await supabase.from("promo_events").insert(row)
+      : await supabase.from("promo_events").update(row).eq("id", Number(event.id));
+    if (error) setError(friendlyError(error));
+    if (isNew || error) await reload();
+  }
+
+  async function deleteEvent(id: string) {
+    setEvents((list) => list.filter((e) => e.id !== id));
+    const { error } = await supabase.from("promo_events").delete().eq("id", Number(id));
+    if (error) {
+      setError(friendlyError(error));
+      reload();
+    }
+  }
+
   async function deleteCoupon(code: string) {
     setCoupons((list) => list.filter((c) => c.code !== code));
     const { error } = await supabase.from("coupons").delete().eq("code", code);
@@ -210,10 +250,10 @@ export function AdminProvider({ children }: { children: ReactNode }) {
         coupons,
         saveCoupon,
         deleteCoupon,
+        saveProductDetails,
         events,
-        // Events are kept in this browser for now (no events table yet)
-        saveEvent: (event) =>
-          setEvents((list) => (list.some((e) => e.id === event.id) ? list.map((e) => (e.id === event.id ? event : e)) : [...list, event])),
+        saveEvent,
+        deleteEvent,
         reload,
       }}
     >

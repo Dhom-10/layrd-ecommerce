@@ -73,6 +73,9 @@ export default function WholesaleLoginPage() {
               {show ? <PiEyeSlash /> : <PiEye />}
             </button>
           </label>
+          <Link href="/forgot-password" className="block text-xs underline mt-3 text-right">
+            Forgot password?
+          </Link>
           {error && <p className="text-red-800 bg-white/60 rounded px-2 py-1 text-xs mt-4">{error}</p>}
 
           <div className="mt-auto flex justify-between items-center pt-8">

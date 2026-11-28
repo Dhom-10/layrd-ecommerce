@@ -24,6 +24,8 @@ export interface Product {
   allergens?: string[];
   shelfLife?: string;
   sweetness?: number;
+  gallery?: string[];
+  tags?: string[];
 }
 
 export interface User {

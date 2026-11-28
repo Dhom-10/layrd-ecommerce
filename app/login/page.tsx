@@ -89,7 +89,11 @@ export default function LoginPage() {
                 </button>
               </div>
 
-              <div className="flex justify-between items-center mt-10">
+              <Link href="/forgot-password" className="block text-[11px] underline mt-3 text-right">
+                Forgot password?
+              </Link>
+
+              <div className="flex justify-between items-center mt-7">
                 <p className="text-[11px] leading-[26px]">
                   Freshly layered. Made to order.
                   <br />
