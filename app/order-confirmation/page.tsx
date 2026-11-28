@@ -181,14 +181,12 @@ export default function OrderConfirmationPage({
             </section>
 
             {order.deliveryMethod === "delivery" && !unpaid && (
-              <a
-                href="https://www.doordash.com/"
-                target="_blank"
-                rel="noreferrer"
+              <Link
+                href={`/track?id=${order.id}&token=${token}`}
                 className="mt-5 w-full max-w-[370px] h-[55px] bg-black text-white font-montserrat text-lg tracking-[0.1em] flex items-center justify-center gap-3 hover:bg-choco transition-colors"
               >
                 TRACK ON DOORDASH <PiArrowUpRight />
-              </a>
+              </Link>
             )}
             <Link
               href="/products"

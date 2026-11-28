@@ -52,6 +52,13 @@ Copy `.env.example` to `.env.local` and fill in:
 
 The Supabase URL and publishable key are public and already built in. Add the same variables in Vercel → Settings → Environment Variables when you deploy.
 
+| `DOORDASH_DEVELOPER_ID`, `DOORDASH_KEY_ID`, `DOORDASH_SIGNING_SECRET` | DoorDash Developer Portal → Credentials (Sandbox) | **Yes** (signing secret) |
+
+**Delivery (DoorDash Drive):** after a delivery order is paid, the server books a Dasher (`lib/doordash.ts`) and customers
+follow it on `/track`. Without DoorDash keys a built-in simulation walks through the same statuses, so the demo always works.
+Use the DoorDash Delivery Simulator to move sandbox deliveries along. Note: DoorDash sandbox needs Canada enabled by their support
+to accept Canadian addresses.
+
 Test card: `4242 4242 4242 4242`, any future date, any CVC.
 
 Promo codes: `LAYRD10`, `WELCOME` (manage them in `/admin/promotions`).
