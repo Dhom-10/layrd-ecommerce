@@ -1,66 +1,70 @@
 import Link from "next/link";
-import { CgFacebook, CgInstagram } from "react-icons/cg";
+import { PiInstagramLogo, PiShareNetwork } from "react-icons/pi";
+import Logo from "./Logo";
+
+const columns = [
+  {
+    title: "Our Products",
+    links: [
+      { label: "Drinks", href: "/products?category=Coffee" },
+      { label: "Cake-In-A-Can", href: "/products?category=Cakes" },
+      { label: "Event Ordering", href: "/event-ordering" },
+    ],
+  },
+  {
+    title: "About us",
+    links: [
+      { label: "The Läyrd Story", href: "/about" },
+      { label: "Privacy Policy", href: "/privacy" },
+    ],
+  },
+  {
+    title: "Contact Us",
+    links: [
+      { label: "Location", href: "/contact" },
+      { label: "Email", href: "mailto:hello@layrd.ca" },
+    ],
+  },
+];
 
 export default function Footer() {
   return (
-    <footer className="bg-black text-white px-8 py-12 mt-16">
-      <div className="grid grid-cols-4 gap-8 max-w-6xl mx-auto">
-        <div>
-          <h2 className="text-2xl tracking-[4px] font-bold mb-3">LÄYRD</h2>
-          <p className="text-sm text-gray-300">
-            Espresso Shots &amp; Cake-in-a-Can.
-            <br />
-            Made fresh. Kept simple.
-          </p>
+    <footer className="bg-black text-white mt-auto">
+      <div className="max-w-[1240px] mx-auto px-6 py-14 flex justify-between gap-10">
+        <div className="flex flex-col items-center justify-between">
+          <Logo variant="stacked" inverted />
+          <p className="heading-italic text-base mt-4">©2026 Läyrd. All Rights Reserved.</p>
         </div>
 
-        <FooterColumn
-          title="Support"
-          links={["Shipping", "Request Refund", "Contact Us", "Wholesale"]}
-        />
-        <FooterColumn
-          title="Information"
-          links={["FAQ", "About LÄYRD", "Privacy Policy", "Terms of Service", "Community"]}
-        />
-
-        <div>
-          <h4 className="text-gold font-bold text-sm mb-3 tracking-wide">OUR NEWSLETTER</h4>
-          <p className="text-xs text-gray-300 mb-3">
-            Join our newsletter to receive exclusive announcements, and offers!
-          </p>
-          <input
-            type="email"
-            placeholder="Email Address"
-            className="w-full bg-transparent border border-gray-600 text-sm px-3 py-2 mb-2"
-          />
-          <button className="text-xs tracking-wide underline">SUBSCRIBE</button>
+        <div className="flex gap-20">
+          {columns.map((col) => (
+            <div key={col.title}>
+              <h4 className="title text-[32px] leading-[41px] tracking-[0.15em]">{col.title}</h4>
+              <ul>
+                {col.links.map((link) => (
+                  <li key={link.label}>
+                    <Link
+                      href={link.href}
+                      className="font-serif italic font-semibold text-xl leading-[41px] tracking-[-0.02em] hover:text-cookie"
+                    >
+                      {link.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
         </div>
       </div>
 
-      <div className="max-w-6xl mx-auto flex justify-between items-center mt-12 pt-6 border-t border-gray-700 text-xs text-gray-400">
-        <span>©2026 LÄYRD. ALL RIGHTS RESERVED.</span>
-        <div className="flex gap-4 text-lg">
-          <CgFacebook />
-          <CgInstagram />
-        </div>
+      <div className="max-w-[1240px] mx-auto px-6 pb-10 -mt-14 flex justify-end gap-6 text-cookie text-5xl">
+        <Link href="#" aria-label="Share">
+          <PiShareNetwork />
+        </Link>
+        <Link href="https://instagram.com/l.a.y.r.d" aria-label="Instagram">
+          <PiInstagramLogo />
+        </Link>
       </div>
     </footer>
-  );
-}
-
-function FooterColumn({ title, links }: { title: string; links: string[] }) {
-  return (
-    <div>
-      <h4 className="text-gold font-bold text-sm mb-3 tracking-wide">{title.toUpperCase()}</h4>
-      <ul className="space-y-2">
-        {links.map((link) => (
-          <li key={link}>
-            <Link href="#" className="text-sm text-gray-300 underline">
-              {link}
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </div>
   );
 }

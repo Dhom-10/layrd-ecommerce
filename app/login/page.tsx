@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { login } from "@/lib/data";
-import { CgMail, CgLock, CgEyeAlt, CgFacebook, CgInstagram } from "react-icons/cg";
+import { PiAt, PiLockSimple, PiEye, PiEyeSlash, PiFacebookLogo, PiInstagramLogo, PiArrowRight } from "react-icons/pi";
 
 export default function LoginPage() {
   const [email, setEmail] = useState("");
@@ -18,113 +18,127 @@ export default function LoginPage() {
     const result = login(email, password);
     if (result !== null) {
       setMessage(`Welcome, ${result.name}`);
-      router.push("/products");
+      router.push("/home");
     } else {
       setMessage("Invalid email or password");
     }
   }
 
   return (
-    <main className="relative min-h-screen flex items-center justify-center p-8 bg-gray-300">
-      {/* Background image placeholder */}
-      {/* <img src="/images/login-bg.jpg" className="absolute inset-0 w-full h-full object-cover" /> */}
-
-      <div className="relative z-10 flex gap-8 items-start">
-        {/* Left column: login card + wholesale card */}
-        <div className="flex flex-col gap-6">
+    <main className="min-h-screen bg-cream flex items-center justify-center p-8 font-montserrat">
+      <div className="flex gap-[50px] items-start">
+        {/* Left column */}
+        <div className="flex flex-col gap-3">
           {/* Login card */}
-          <div className="w-96 bg-white/40 backdrop-blur-md rounded-2xl p-8">
-            <div className="flex justify-between items-center mb-8">
-              <h1 className="text-2xl font-bold">Log in</h1>
-              <Link href="#" className="w-8 h-8 rounded-full bg-black/10 flex items-center justify-center">
-                {/* logo mark placeholder */}
+          <div className="w-[367px] h-[455px] bg-cream rounded-xl shadow-[0_2px_6px_rgba(0,0,0,0.25)] border border-black/5 px-10 pt-10">
+            <div className="flex justify-between items-start">
+              <h1 className="text-2xl text-black/80">Log in</h1>
+              <Link href="/signup" className="text-xs border-t border-black pt-1 mt-1">
+                Sign up
               </Link>
             </div>
 
-            <div className="flex gap-3 mb-6">
-              <CgFacebook className="text-xl" />
-              <CgInstagram className="text-xl" />
+            <div className="flex gap-2 mt-12 text-xl">
+              <Link href="#" aria-label="Log in with Facebook">
+                <PiFacebookLogo />
+              </Link>
+              <Link href="https://instagram.com/l.a.y.r.d" aria-label="Instagram">
+                <PiInstagramLogo />
+              </Link>
             </div>
 
-            <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-              <div className="flex items-center gap-2 bg-white/60 rounded-full px-4 py-3">
-                <CgMail className="text-lg" />
+            <form onSubmit={handleSubmit} className="mt-2">
+              <div className="h-10 bg-field-dark rounded-lg flex items-center gap-4 px-3 text-white">
+                <PiAt className="text-2xl shrink-0" />
                 <input
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="E-mail address"
-                  className="bg-transparent flex-1 outline-none text-sm"
+                  required
+                  className="bg-transparent flex-1 outline-none text-xs placeholder:text-white"
                 />
               </div>
 
-              <div className="flex items-center gap-2 bg-white/60 rounded-full px-4 py-3">
-                <CgLock className="text-lg" />
+              <div className="h-10 bg-field-dark rounded-lg flex items-center gap-4 px-3 text-white mt-10">
+                <PiLockSimple className="text-2xl shrink-0" />
                 <input
                   type={showPassword ? "text" : "password"}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Password"
-                  className="bg-transparent flex-1 outline-none text-sm"
+                  required
+                  className="bg-transparent flex-1 outline-none text-xs placeholder:text-white"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((s) => !s)}
                   aria-label="Toggle password visibility"
+                  className="text-black text-2xl"
                 >
-                  <CgEyeAlt className="text-lg" />
+                  {showPassword ? <PiEyeSlash /> : <PiEye />}
                 </button>
               </div>
 
-              <div className="flex justify-between items-end mt-2">
-                <div className="text-sm">
-                  <p>Freshly layered. Made to order.</p>
-                  <p className="text-gray-600">Cake in a can | Espresso shots</p>
-                </div>
+              <div className="flex justify-between items-center mt-10">
+                <p className="text-[11px] leading-[26px]">
+                  Freshly layered. Made to order.
+                  <br />
+                  Cake in a can | Espresso shots
+                </p>
                 <button
                   type="submit"
-                  className="w-10 h-10 rounded-full bg-gold flex items-center justify-center flex-shrink-0"
                   aria-label="Log in"
+                  className="size-10 rounded-full bg-choco text-white flex items-center justify-center text-xl hover:bg-black transition-colors"
                 >
-                  →
+                  <PiArrowRight />
                 </button>
               </div>
-            </form>
 
-            {message && <p className="text-sm mt-4">{message}</p>}
+              {message && (
+                <p className={`text-xs mt-4 ${message.startsWith("Welcome") ? "text-choco" : "text-red-700"}`}>{message}</p>
+              )}
+            </form>
           </div>
 
           {/* Wholesale card */}
-          <div className="w-96 bg-white/40 backdrop-blur-md rounded-2xl p-8">
-            <h2 className="text-xl font-bold mb-2">WHOLESALE</h2>
-            <p className="text-sm text-gray-700 mb-6">
-              Our wholesale portal is designed for businesses that want premium
-              layered desserts, delivered reliably and affordably.
+          <div className="w-[367px] h-[208px] bg-cream rounded-xl shadow-[0_2px_6px_rgba(0,0,0,0.25)] border border-black/5 px-6 pt-7">
+            <h2 className="text-xl">WHOLESALE</h2>
+            <p className="text-[10px] leading-[1.2] mt-4 max-w-[230px]">
+              Our wholesale portal is designed for businesses that want premium layered desserts, delivered reliably and
+              affordably.
             </p>
-            <button className="w-full bg-gold text-black text-sm py-3 rounded-full">
+            <Link
+              href="/signup?type=wholesale"
+              className="mt-8 mx-auto block w-[274px] h-[39px] bg-choco text-white rounded-lg text-xs flex items-center justify-center hover:bg-black transition-colors"
+            >
               Apply for Wholesale
-            </button>
+            </Link>
           </div>
         </div>
 
-        {/* Right panel */}
-        <div className="w-80 h-[600px] bg-black/40 backdrop-blur-md rounded-2xl p-8 flex flex-col justify-between text-white">
-          <div>
-            <h2 className="text-3xl font-bold tracking-[3px]">LÄYRD</h2>
-            <p className="text-sm mt-1">layered desserts</p>
+        {/* Brand panel */}
+        <div className="w-[379px] h-[678px] bg-choco rounded-xl shadow-[0_2px_6px_rgba(0,0,0,0.25)] relative px-6 pt-8">
+          <p className="text-center text-[48px] leading-none tracking-[0.08em] text-black font-light">LÄYRD</p>
+          <p className="text-center text-cream text-xl mt-6">layered desserts</p>
+
+          <div className="mt-[220px] text-xl leading-[1.05]">
+            <p className="text-cream">Made fresh, layered daily.</p>
+            <p className="text-black">Espresso shots &amp; event orders.</p>
+            <p className="text-cream text-sm ml-1">CAKE IN A CAN</p>
           </div>
 
-          <div>
-            <p className="text-sm">Made fresh, layered daily.</p>
-            <p className="font-bold">Espresso shots &amp; event orders.</p>
-            <p className="text-xs mt-1 text-gray-300">CAKE IN A CAN</p>
-          </div>
-
-          <div className="flex justify-between items-center">
-            <span className="font-bold tracking-wide">LÄYRD</span>
-            <button className="bg-gold text-black text-sm px-4 py-2 rounded-full flex items-center gap-2">
-              Browse the shop →
-            </button>
+          <div className="absolute bottom-8 left-6 right-3 flex justify-between items-center">
+            <span className="font-serif text-lg text-black">LÄYRD</span>
+            <Link
+              href="/home"
+              className="w-[223px] h-[38px] bg-black text-white rounded-lg flex items-center justify-between pl-7 pr-1.5 text-sm hover:bg-black/80"
+            >
+              Browse the shop
+              <span className="size-7 rounded-full bg-cream text-black flex items-center justify-center">
+                <PiArrowRight />
+              </span>
+            </Link>
           </div>
         </div>
       </div>

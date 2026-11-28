@@ -1,0 +1,313 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { PiAppleLogo, PiArrowRight, PiCreditCard, PiMapPin, PiStorefront } from "react-icons/pi";
+import { useCart } from "@/context/CartContext";
+import Header from "@/app/components/Header";
+import Footer from "@/app/components/footer";
+import PageBanner from "@/app/components/PageBanner";
+import PromoCodeInput from "@/app/components/PromoCodeInput";
+import { SHIPPING_FEE, TAX_RATE } from "@/lib/data";
+
+type Payment = "card" | "apple" | "google" | "paypal";
+
+const emptyForm = {
+  email: "",
+  phone: "",
+  fullName: "",
+  street: "",
+  city: "",
+  province: "",
+  zip: "",
+  cardNumber: "",
+  expiry: "",
+  cvv: "",
+};
+
+function makeOrderNumber() {
+  return `#ORD-${Date.now().toString().slice(-5)}`;
+}
+
+export default function CheckoutPage() {
+  const router = useRouter();
+  const { items, getTotal, getDiscount, clearCart, setLastOrder } = useCart();
+  const [delivery, setDelivery] = useState<"delivery" | "pickup">("delivery");
+  const [payment, setPayment] = useState<Payment>("card");
+  const [form, setForm] = useState(emptyForm);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+
+  const subtotal = getTotal();
+  const discount = getDiscount();
+  const shipping = delivery === "delivery" && items.length > 0 ? SHIPPING_FEE : 0;
+  const tax = (subtotal - discount) * TAX_RATE;
+  const total = subtotal - discount + shipping + tax;
+
+  const set = (key: keyof typeof emptyForm) => (e: React.ChangeEvent<HTMLInputElement>) =>
+    setForm((f) => ({ ...f, [key]: e.target.value }));
+
+  function validate() {
+    const e: Record<string, string> = {};
+    if (!/^\S+@\S+\.\S+$/.test(form.email)) e.email = "Enter a valid email";
+    if (form.phone.replace(/\D/g, "").length < 10) e.phone = "Enter a valid phone number";
+    if (!form.fullName.trim()) e.fullName = "Required";
+    if (delivery === "delivery") {
+      if (!form.street.trim()) e.street = "Required";
+      if (!form.city.trim()) e.city = "Required";
+      if (!form.province.trim()) e.province = "Required";
+      if (!/^[A-Za-z]\d[A-Za-z] ?\d[A-Za-z]\d$/.test(form.zip.trim())) e.zip = "e.g. T3K 2H5";
+    }
+    if (payment === "card") {
+      if (form.cardNumber.replace(/\s/g, "").length < 12) e.cardNumber = "Enter a card number";
+      if (!/^\d{2}\/\d{2}$/.test(form.expiry)) e.expiry = "MM/YY";
+      if (!/^\d{3,4}$/.test(form.cvv)) e.cvv = "3–4 digits";
+    }
+    setErrors(e);
+    return Object.keys(e).length === 0;
+  }
+
+  function placeOrder(e: React.FormEvent) {
+    e.preventDefault();
+    if (items.length === 0 || !validate()) return;
+
+    setLastOrder({
+      orderNumber: makeOrderNumber(),
+      items,
+      subtotal,
+      discount,
+      shipping,
+      tax,
+      total,
+      deliveryMethod: delivery,
+      customerName: form.fullName,
+      email: form.email,
+      createdAt: new Date().toISOString(),
+    });
+    clearCart();
+    router.push("/order-confirmation");
+  }
+
+  if (items.length === 0) {
+    return (
+      <>
+        <Header />
+        <PageBanner parent={{ label: "YOUR CART", href: "/cart" }} title="CHECKOUT" />
+        <main className="flex-1 text-center py-24">
+          <p className="heading-italic text-2xl">Your cart is empty.</p>
+          <Link href="/products" className="underline mt-4 inline-block font-serif italic text-lg">
+            Browse our treats
+          </Link>
+        </main>
+        <Footer />
+      </>
+    );
+  }
+
+  return (
+    <>
+      <Header />
+      <PageBanner parent={{ label: "YOUR CART", href: "/cart" }} title="CHECKOUT" />
+
+      <form onSubmit={placeOrder} noValidate className="flex-1 px-[107px] pt-[70px] pb-[150px] flex justify-between items-start">
+        <div className="w-[760px]">
+          {/* Customer information */}
+          <SectionTitle>Customer Information</SectionTitle>
+          <div className="grid grid-cols-2 gap-5">
+            <Field label="Email Address" placeholder="janedoe@email.com" value={form.email} onChange={set("email")} error={errors.email} type="email" />
+            <Field label="Phone Number" placeholder="+1 (123) 456-7890" value={form.phone} onChange={set("phone")} error={errors.phone} type="tel" />
+          </div>
+
+          {/* Delivery method */}
+          <SectionTitle className="mt-12">Delivery Method</SectionTitle>
+          <div className="flex justify-center gap-[70px]">
+            <MethodCard active={delivery === "delivery"} onClick={() => setDelivery("delivery")}>
+              <PiMapPin className="text-2xl" />
+              <span className="btn-label text-sm mt-3">Ship to address</span>
+              <span className="btn-label text-[10px] mt-2">
+                Powered by <span className="text-[#eb1700] normal-case tracking-normal text-sm font-bold">DoorDash</span>
+              </span>
+            </MethodCard>
+            <MethodCard active={delivery === "pickup"} onClick={() => setDelivery("pickup")}>
+              <PiStorefront className="text-2xl" />
+              <span className="btn-label text-sm mt-3">Pickup</span>
+              <span className="btn-label text-[11px] mt-2">Pickup at 123 St. NE</span>
+            </MethodCard>
+          </div>
+
+          {/* Delivery information */}
+          <SectionTitle className="mt-12">{delivery === "delivery" ? "Delivery Information" : "Pickup Information"}</SectionTitle>
+          <div className="grid grid-cols-2 gap-5">
+            <Field label="Full Name" placeholder="Jane Doe" value={form.fullName} onChange={set("fullName")} error={errors.fullName} />
+            {delivery === "delivery" && (
+              <Field label="Street Address" placeholder="456, Example Ave, SE" value={form.street} onChange={set("street")} error={errors.street} />
+            )}
+          </div>
+          {delivery === "delivery" && (
+            <div className="grid grid-cols-3 gap-10 mt-6">
+              <Field label="City" placeholder="Calgary" value={form.city} onChange={set("city")} error={errors.city} />
+              <Field label="Province" placeholder="AB" value={form.province} onChange={set("province")} error={errors.province} />
+              <Field label="Zip Code" placeholder="T3K 2H5" value={form.zip} onChange={set("zip")} error={errors.zip} />
+            </div>
+          )}
+
+          {/* Payment details */}
+          <SectionTitle className="mt-12">Payment Details</SectionTitle>
+          <div className="space-y-4">
+            <div
+              className={`border p-5 cursor-pointer ${payment === "card" ? "border-black border-2" : "border-black/60"}`}
+              onClick={() => setPayment("card")}
+            >
+              <div className="flex justify-between items-center">
+                <span className="flex items-center gap-4 btn-label text-base">
+                  <PiCreditCard className="text-2xl" /> Credit/ Debit Card
+                </span>
+                <span className="flex gap-3">
+                  <Badge className="text-[#1a1f71] italic font-bold">VISA</Badge>
+                  <Badge>
+                    <span className="flex">
+                      <span className="size-3 rounded-full bg-[#eb001b]" />
+                      <span className="size-3 rounded-full bg-[#f79e1b] -ml-1.5 opacity-90" />
+                    </span>
+                  </Badge>
+                </span>
+              </div>
+              {payment === "card" && (
+                <div className="grid grid-cols-[1.5fr_1fr_0.75fr] gap-3 mt-6">
+                  <Field label="Card Number" placeholder="0000 0000 0000" value={form.cardNumber} onChange={set("cardNumber")} error={errors.cardNumber} inputMode="numeric" />
+                  <Field label="Expiration" placeholder="MM/YY" value={form.expiry} onChange={set("expiry")} error={errors.expiry} />
+                  <Field label="Security Code" placeholder="CVV" value={form.cvv} onChange={set("cvv")} error={errors.cvv} inputMode="numeric" />
+                </div>
+              )}
+            </div>
+            <WalletOption label="Apple Pay" active={payment === "apple"} onClick={() => setPayment("apple")} badge={<span className="font-semibold inline-flex items-center gap-0.5"><PiAppleLogo /> Pay</span>} />
+            <WalletOption label="Google Pay" active={payment === "google"} onClick={() => setPayment("google")} badge={<span className="font-semibold"><span className="text-[#4285f4]">G</span> Pay</span>} />
+            <WalletOption label="PayPal" active={payment === "paypal"} onClick={() => setPayment("paypal")} badge={<span className="font-bold italic text-[#003087]">Pay<span className="text-[#009cde]">Pal</span></span>} />
+          </div>
+        </div>
+
+        {/* Order summary */}
+        <aside className="w-[380px] border border-black/40 border-t-[5px] border-t-choco px-6 pt-6 pb-8 mt-[60px]">
+          <h2 className="title text-2xl">Order Summary</h2>
+          <ul className="mt-6 space-y-5">
+            {items.map(({ product, quantity, variant }) => (
+              <li key={`${product.productID}-${variant ?? ""}`} className="flex gap-4 items-center">
+                <img src={product.imageUrl} alt={product.name} className="w-[60px] h-[60px] object-cover rounded-lg" />
+                <div className="flex-1">
+                  <p className="font-serif italic font-semibold text-sm">{product.name}</p>
+                  <p className="font-serif text-[11px]">
+                    {variant ? `${variant} ${product.options?.label ?? ""}` : "Standard"} · x{quantity}
+                  </p>
+                </div>
+                <span className="heading-italic text-base">${(product.price * quantity).toFixed(2)}</span>
+              </li>
+            ))}
+          </ul>
+
+          <dl className="mt-8 space-y-2 font-serif text-sm">
+            <Row label="Subtotal" value={`$${subtotal.toFixed(2)}`} />
+            {discount > 0 && <Row label="Discount" value={`-$${discount.toFixed(2)}`} />}
+            <Row label="Shipping" value={shipping ? `$${shipping.toFixed(2)}` : "Free (pickup)"} />
+            <Row label="Estimated Tax" value={`$${tax.toFixed(2)}`} />
+          </dl>
+
+          <div className="border-t border-black/30 mt-6 pt-5 flex justify-between items-center">
+            <span className="title text-lg">Total</span>
+            <span className="heading-italic text-[28px]">${total.toFixed(2)}</span>
+          </div>
+
+          <div className="mt-6">
+            <PromoCodeInput />
+          </div>
+
+          <button
+            type="submit"
+            className="mt-6 w-full h-14 bg-black text-white btn-label text-sm flex items-center justify-center gap-2 hover:bg-choco transition-colors"
+          >
+            Place order <PiArrowRight />
+          </button>
+          {Object.keys(errors).length > 0 && (
+            <p className="text-xs text-red-700 mt-2 font-serif">Please fix the highlighted fields.</p>
+          )}
+        </aside>
+      </form>
+
+      <Footer />
+    </>
+  );
+}
+
+function SectionTitle({ children, className = "" }: { children: React.ReactNode; className?: string }) {
+  return <h2 className={`title text-2xl border-b-[3px] border-choco pb-2 mb-5 ${className}`}>{children}</h2>;
+}
+
+function Field({
+  label,
+  error,
+  ...props
+}: { label: string; error?: string } & React.InputHTMLAttributes<HTMLInputElement>) {
+  return (
+    <label className="block">
+      <span className="font-serif italic text-base">{label}</span>
+      <input
+        {...props}
+        className={`mt-2 w-full h-10 bg-cream-dark border px-4 font-serif text-sm outline-none focus:border-black ${
+          error ? "border-red-700" : "border-black/20"
+        }`}
+      />
+      {error && <span className="text-xs text-red-700 font-serif">{error}</span>}
+    </label>
+  );
+}
+
+function MethodCard({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`w-[290px] h-[133px] border flex flex-col items-center justify-center transition-colors ${
+        active ? "border-black border-2 bg-cream-dark" : "border-black/60"
+      }`}
+    >
+      {children}
+    </button>
+  );
+}
+
+function WalletOption({
+  label,
+  active,
+  onClick,
+  badge,
+}: {
+  label: string;
+  active: boolean;
+  onClick: () => void;
+  badge: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`w-full h-[63px] border flex items-center justify-between px-6 ${
+        active ? "border-black border-2 bg-cream-dark" : "border-black/60"
+      }`}
+    >
+      <span className="btn-label text-base">{label}</span>
+      <span className="bg-white rounded px-3 py-2 text-sm min-w-[84px] text-center">{badge}</span>
+    </button>
+  );
+}
+
+function Badge({ children, className = "" }: { children: React.ReactNode; className?: string }) {
+  return <span className={`bg-white rounded px-2 h-7 flex items-center text-xs ${className}`}>{children}</span>;
+}
+
+function Row({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex justify-between">
+      <dt className="italic">{label}</dt>
+      <dd>{value}</dd>
+    </div>
+  );
+}
