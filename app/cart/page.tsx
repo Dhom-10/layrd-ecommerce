@@ -1,127 +1,147 @@
 "use client";
 
-import { useCart } from "@/context/CartContext";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { PiArrowLeft, PiArrowRight, PiMinus, PiPlus, PiTrash } from "react-icons/pi";
+import { useCart } from "@/context/CartContext";
 import Header from "@/app/components/Header";
-import { CgTrash } from "react-icons/cg";
+import Footer from "@/app/components/footer";
+import PageBanner from "@/app/components/PageBanner";
+import PromoCodeInput from "@/app/components/PromoCodeInput";
+import { TAX_RATE } from "@/lib/data";
 
 export default function CartPage() {
-  const { items, getTotal, removeItem, increaseQuantity, decreaseQuantity } = useCart();
+  const router = useRouter();
+  const { items, getTotal, getDiscount, removeItem, increaseQuantity, decreaseQuantity } = useCart();
 
   if (items.length === 0) {
     return (
       <>
         <Header />
-        <main className="px-8 py-20 max-w-3xl mx-auto text-center">
-          <h1 className="text-3xl font-extrabold tracking-wide">YOUR CART</h1>
-          <p className="text-gray mt-4">Your cart is empty.</p>
-          <Link href="/products" className="underline text-sm mt-4 inline-block">
-            Browse products
+        <PageBanner />
+        <main className="flex-1 flex flex-col items-center pt-[96px] pb-[200px] text-center">
+          <h1 className="font-sans font-bold text-5xl tracking-[0.1em] text-ink">Cart Empty</h1>
+          <p className="font-serif text-sm mt-14">Your cart is empty. Find something sweet to add!</p>
+          <Link
+            href="/products"
+            className="mt-[150px] w-[370px] h-[57px] bg-cream-dark border border-black/20 font-montserrat text-xl tracking-[0.1em] flex items-center justify-center hover:bg-black hover:text-cream transition-colors"
+          >
+            Add New Item to Cart
           </Link>
         </main>
+        <Footer />
       </>
     );
   }
 
   const subtotal = getTotal();
-  const tax = subtotal * 0.05;
-  const total = subtotal + tax;
+  const discount = getDiscount();
+  const tax = (subtotal - discount) * TAX_RATE;
+  const total = subtotal - discount + tax;
 
   return (
     <>
       <Header />
+      <PageBanner title="YOUR CART" />
 
-      <main className="px-8 py-10 max-w-6xl mx-auto">
-        <h1 className="text-3xl font-extrabold tracking-wide mb-2">YOUR CART</h1>
-        <p className="text-gray text-sm mb-8">
-          Review your selections before completing your order.
-        </p>
+      <main className="flex-1 px-[113px] pt-[90px] pb-[140px] flex justify-between items-start">
+        {/* Line items */}
+        <section className="w-[742px]">
+          <div className="grid grid-cols-[1fr_200px_90px] title text-xl pb-3 border-b-[3px] border-choco">
+            <span>Product</span>
+            <span>Quantity</span>
+            <span className="text-right">Total</span>
+          </div>
 
-        <div className="flex gap-12 items-start">
-          {/* Line items */}
-          <div className="flex-1">
-            <div className="flex justify-between border-b border-border pb-2 text-xs font-semibold tracking-wide text-gray">
-              <span>PRODUCT</span>
-              <span>QUANTITY</span>
-              <span>TOTAL</span>
-            </div>
-
-            {items.map((item) => (
+          {items.map((item) => {
+            const { product, variant, quantity } = item;
+            return (
               <div
-                key={item.product.productID}
-                className="flex items-center justify-between border-b border-border py-4"
+                key={`${product.productID}-${variant ?? ""}`}
+                className="grid grid-cols-[1fr_200px_90px] items-center py-6 border-b-2 border-cookie/50 last:border-choco last:border-b-[3px]"
               >
-                <div className="flex items-center gap-4 w-1/3">
-                  <div className="w-16 h-16 bg-gray-100 flex-shrink-0">
-                    <img src={item.product.imageUrl} alt={item.product.name} className="w-full h-full object-cover" />
+                <div className="flex items-center gap-8">
+                  <Link href={`/products/${product.productID}`} className="w-[112px] h-[112px] overflow-hidden shrink-0">
+                    <img src={product.imageUrl} alt={product.name} className="w-full h-full object-cover" />
+                  </Link>
+                  <div>
+                    <p className="heading-italic text-[28px]">{product.name}</p>
+                    {variant && (
+                      <p className="font-serif text-xs mt-2">
+                        {variant} {product.options?.label === "Size" ? "Size" : "Sweetness"}
+                      </p>
+                    )}
                   </div>
-                  <p className="font-semibold text-sm">{item.product.name}</p>
                 </div>
 
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-10">
+                  <div className="w-[128px] h-[55px] border border-cookie flex items-center justify-between px-5 font-serif text-xl">
+                    <button onClick={() => decreaseQuantity(product.productID, variant)} aria-label="Decrease quantity">
+                      <PiMinus className="text-base" />
+                    </button>
+                    <span>{quantity}</span>
+                    <button onClick={() => increaseQuantity(product.productID, variant)} aria-label="Increase quantity">
+                      <PiPlus className="text-base" />
+                    </button>
+                  </div>
                   <button
-                    onClick={() => decreaseQuantity(item.product.productID)}
-                    className="border border-border w-6 h-6 flex items-center justify-center text-sm"
-                    aria-label="Decrease quantity"
+                    onClick={() => removeItem(product.productID, variant)}
+                    aria-label={`Remove ${product.name}`}
+                    className="text-[28px] hover:text-choco"
                   >
-                    −
-                  </button>
-                  <span className="text-sm w-4 text-center">{item.quantity}</span>
-                  <button
-                    onClick={() => increaseQuantity(item.product.productID)}
-                    className="border border-border w-6 h-6 flex items-center justify-center text-sm"
-                    aria-label="Increase quantity"
-                  >
-                    +
-                  </button>
-                  <button
-                    onClick={() => removeItem(item.product.productID)}
-                    aria-label="Remove item"
-                    className="text-lg text-gray hover:text-black ml-2"
-                  >
-                    <CgTrash />
+                    <PiTrash />
                   </button>
                 </div>
 
-                <span className="font-semibold text-sm w-16 text-right">
-                  ${(item.product.price * item.quantity).toFixed(2)}
-                </span>
+                <span className="heading-italic text-2xl text-right">${(product.price * quantity).toFixed(2)}</span>
               </div>
-            ))}
+            );
+          })}
 
-            <Link href="/products" className="text-sm underline text-gray mt-6 inline-block">
-              ← Continue Shopping
-            </Link>
+          <Link href="/products" className="inline-flex items-center gap-4 mt-8 ml-3 title text-lg">
+            <PiArrowLeft /> Continue Shopping
+          </Link>
+        </section>
+
+        {/* Order summary */}
+        <aside className="w-[331px] border-t-[5px] border-choco pt-6">
+          <h2 className="title text-2xl ml-1">Order Summary</h2>
+
+          <dl className="mt-12 space-y-3 font-serif text-sm">
+            <Row label="Subtotal" value={`$${subtotal.toFixed(2)}`} />
+            {discount > 0 && <Row label="Discount" value={`-$${discount.toFixed(2)}`} />}
+            <Row label="Shipping" value="Calculated at Checkout" />
+            <Row label="Estimated Tax" value={`$${tax.toFixed(2)}`} />
+          </dl>
+
+          <div className="border-t border-cookie mt-7 pt-6 flex justify-between items-center">
+            <span className="title text-lg">Total</span>
+            <span className="heading-italic text-[28px]">${total.toFixed(2)}</span>
           </div>
 
-          {/* Order summary */}
-          <div className="w-80 border border-gold p-6 flex-shrink-0">
-            <h2 className="text-xl font-bold mb-4">Order Summary</h2>
-
-            <div className="flex justify-between text-sm mb-2">
-              <span className="text-gray">Subtotal</span>
-              <span>${subtotal.toFixed(2)}</span>
-            </div>
-            <div className="flex justify-between text-sm mb-2">
-              <span className="text-gray">Shipping</span>
-              <span className="text-gray">Calculated at checkout</span>
-            </div>
-            <div className="flex justify-between text-sm mb-4">
-              <span className="text-gray">Estimated Tax</span>
-              <span>${tax.toFixed(2)}</span>
-            </div>
-
-            <div className="border-t border-border pt-4 flex justify-between items-center mb-6">
-              <span className="text-lg font-bold">Total</span>
-              <span className="text-lg font-bold">${total.toFixed(2)}</span>
-            </div>
-
-            <button className="w-full bg-black text-white py-3 text-sm tracking-wide">
-              PROCEED TO CHECKOUT →
-            </button>
+          <div className="mt-6">
+            <PromoCodeInput />
           </div>
-        </div>
+
+          <button
+            onClick={() => router.push("/checkout")}
+            className="mt-7 w-full h-14 bg-black text-white btn-label text-sm flex items-center justify-center gap-2 hover:bg-choco transition-colors"
+          >
+            Proceed to checkout <PiArrowRight />
+          </button>
+        </aside>
       </main>
+
+      <Footer />
     </>
+  );
+}
+
+function Row({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex justify-between">
+      <dt className="italic">{label}</dt>
+      <dd>{value}</dd>
+    </div>
   );
 }

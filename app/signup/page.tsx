@@ -1,0 +1,113 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { PiAt, PiKey, PiArrowRight, PiAppleLogo, PiGoogleLogo } from "react-icons/pi";
+import { register } from "@/lib/data";
+
+export default function SignUpPage() {
+  const router = useRouter();
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const [error, setError] = useState("");
+
+  function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!name.trim()) return setError("Please enter your full name.");
+    if (!/^\S+@\S+\.\S+$/.test(email)) return setError("Please enter a valid email.");
+    if (password.length < 8) return setError("Password must be at least 8 characters.");
+    if (password !== confirm) return setError("Passwords don't match.");
+    const customer = register(name.trim(), email.trim(), password);
+    if (!customer) return setError("An account with this email already exists.");
+    setError("");
+    router.push("/home");
+  }
+
+  return (
+    <main className="min-h-screen bg-cream flex items-center justify-center p-8 font-montserrat">
+      <div className="flex gap-[52px] items-start">
+        {/* Form card */}
+        <div className="w-[382px] h-[618px] bg-cream rounded-xl shadow-[0_2px_6px_rgba(0,0,0,0.25)] border border-black/5 px-[52px] pt-12">
+          <div className="flex justify-end">
+            <Link href="/login" className="text-lg">
+              Log in
+            </Link>
+          </div>
+          <h1 className="text-[32px] mt-7 -ml-1">Create account</h1>
+
+          <form onSubmit={handleSubmit} noValidate className="mt-3 space-y-4">
+            <Input icon={<span className="font-bold text-sm">N:</span>} placeholder="Full name" value={name} onChange={setName} />
+            <Input icon={<PiAt className="text-2xl" />} placeholder="E-mail address" value={email} onChange={setEmail} type="email" />
+            <Input icon={<PiKey className="text-2xl" />} placeholder="Password" value={password} onChange={setPassword} type="password" />
+            <Input icon={<PiKey className="text-2xl" />} placeholder="Confirm Password" value={confirm} onChange={setConfirm} type="password" />
+
+            {error && <p className="text-xs text-red-700">{error}</p>}
+
+            <button
+              type="submit"
+              className="w-full h-10 bg-choco text-white rounded-lg text-xs flex items-center justify-center gap-4 relative hover:bg-black transition-colors"
+            >
+              Create my account
+              <span className="absolute right-6 size-7 rounded-full bg-black flex items-center justify-center text-lg">
+                <PiArrowRight />
+              </span>
+            </button>
+          </form>
+
+          <div className="mt-2 space-y-2">
+            <button className="w-full h-10 bg-choco text-white rounded-lg text-xs flex items-center justify-center gap-2 hover:bg-black transition-colors">
+              <PiAppleLogo className="text-base text-black" /> Sign Up with Apple
+            </button>
+            <button className="w-full h-10 bg-choco text-white rounded-lg text-xs flex items-center justify-center gap-2 hover:bg-black transition-colors">
+              <PiGoogleLogo className="text-base" /> Sign Up with Google
+            </button>
+          </div>
+
+          <p className="text-[11px] text-center mt-10">
+            Ordering for a business?{" "}
+            <Link href="/signup?type=wholesale" className="text-choco">
+              Wholesale sign up
+            </Link>
+          </p>
+        </div>
+
+        {/* Brand panel */}
+        <div className="w-[383px] h-[618px] bg-choco rounded-xl shadow-[0_2px_6px_rgba(0,0,0,0.25)] pt-[95px] text-center">
+          <p className="text-white text-[54px] font-medium leading-none">LÄYRD</p>
+          <p className="text-gold text-xl mt-6">Made for you</p>
+        </div>
+      </div>
+    </main>
+  );
+}
+
+function Input({
+  icon,
+  placeholder,
+  value,
+  onChange,
+  type = "text",
+}: {
+  icon: React.ReactNode;
+  placeholder: string;
+  value: string;
+  onChange: (v: string) => void;
+  type?: string;
+}) {
+  return (
+    <div className="h-10 bg-field-dark rounded-lg flex items-center gap-3 px-3 text-white">
+      <span className="w-6 flex justify-center shrink-0">{icon}</span>
+      <input
+        type={type}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={placeholder}
+        aria-label={placeholder}
+        className="bg-transparent flex-1 outline-none text-xs placeholder:text-white"
+      />
+    </div>
+  );
+}

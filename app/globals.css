@@ -1,24 +1,69 @@
 @import "tailwindcss";
 
+/* LÄYRD brand tokens (from Figma "Adjusted Designs from Brand Guidelines") */
 :root {
-  --background: #ffffff;
+  --cream: #f7e5ce;
+  --cream-dark: #ead8c0;
+  --choco: #763c19;
+  --cookie: #c98e55;
+  --gold: #d4af37;
+  --ink: #1c1c1c;
+  --field: #efefef;
+  --field-dark: #7a7068;
+  --placeholder: #b3b3b3;
+
+  --font-source-sans: "Source Sans 3 Variable";
+  --font-source-serif: "Source Serif 4 Variable";
+  --font-montserrat-family: "Montserrat Variable";
+
+  --background: var(--cream);
   --foreground: #000000;
-  --gold: #c9a227;
-  --gray: #4b4b4b;
-  --border-color: #e5e5e5;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-cream: var(--cream);
+  --color-cream-dark: var(--cream-dark);
+  --color-choco: var(--choco);
+  --color-cookie: var(--cookie);
   --color-gold: var(--gold);
-  --color-gray: var(--gray);
-  --color-border: var(--border-color);
-  --font-sans: var(--font-montserrat);
+  --color-ink: var(--ink);
+  --color-field: var(--field);
+  --color-field-dark: var(--field-dark);
+  --color-placeholder: var(--placeholder);
+
+  /* Source Sans 3 = titles / buttons, Source Serif 4 = body + italic headings */
+  --font-sans: var(--font-source-sans);
+  --font-serif: var(--font-source-serif);
+  --font-montserrat: var(--font-montserrat-family);
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: var(--font-sans), Arial, Helvetica, sans-serif;
+  font-family: var(--font-source-serif), Georgia, serif;
+}
+
+/* Typography helpers that mirror the Figma text styles */
+@utility title {
+  font-family: var(--font-source-sans), Arial, sans-serif;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+}
+
+@utility heading-italic {
+  font-family: var(--font-source-serif), Georgia, serif;
+  font-style: italic;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+@utility btn-label {
+  font-family: var(--font-source-sans), Arial, sans-serif;
+  font-weight: 600;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
 }
