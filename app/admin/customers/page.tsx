@@ -2,13 +2,18 @@
 
 import { use, useState } from "react";
 import { PiMagnifyingGlass, PiStar, PiStarFill, PiTote, PiIdentificationCard, PiStorefront, PiEnvelope } from "react-icons/pi";
-import { money, seedCustomers } from "@/lib/adminData";
+import { money } from "@/lib/adminData";
+import { useAdmin } from "@/context/AdminContext";
+import { summarizeCustomers } from "@/lib/adminStats";
 import { PageTitle, Panel, StatCard, Td, Th } from "../ui";
 
 export default function AdminCustomersPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   const { q } = use(searchParams);
   const [query, setQuery] = useState(q ?? "");
-  const [customers, setCustomers] = useState(seedCustomers);
+  const { orders, loading } = useAdmin();
+  const customers = summarizeCustomers(orders);
+  // Stars are a quick personal marker kept in this session
+  const [starred, setStarred] = useState<string[]>([]);
   const [type, setType] = useState<"All" | "Retail" | "Wholesale">("All");
 
   const shown = customers.filter(
@@ -16,16 +21,18 @@ export default function AdminCustomersPage({ searchParams }: { searchParams: Pro
       (type === "All" || c.type === type) &&
       `${c.id} ${c.name} ${c.email}`.toLowerCase().includes(query.trim().toLowerCase())
   );
-  const avg = customers.reduce((n, c) => n + c.totalSpent, 0) / customers.reduce((n, c) => n + c.orders, 0);
+  const totalOrders = customers.reduce((n, c) => n + c.orders, 0);
+  const avg = totalOrders ? customers.reduce((n, c) => n + c.totalSpent, 0) / totalOrders : 0;
+  const thisMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString();
 
   return (
     <>
       <PageTitle title="Customers" subtitle="View customers, track orders, refunds" />
       <div className="grid grid-cols-[minmax(0,1fr)] sm:grid-cols-2 xl:grid-cols-4 gap-5 md:gap-10">
-        <StatCard label="Newsletter subscribers" value="128" change={7.11} icon={<PiEnvelope />} />
-        <StatCard label="Avg spending" value={money(avg)} change={10.56} icon={<PiTote />} />
-        <StatCard label="New customers" value={String(customers.length)} change={0} icon={<PiIdentificationCard />} />
-        <StatCard label="Active wholesale" value={String(customers.filter((c) => c.type === "Wholesale").length)} change={-5} icon={<PiStorefront />} />
+        <StatCard label="Customers" value={String(customers.length)} icon={<PiEnvelope />} />
+        <StatCard label="Avg order" value={money(avg)} icon={<PiTote />} />
+        <StatCard label="Active this month" value={String(customers.filter((c) => c.lastOrder >= thisMonth).length)} icon={<PiIdentificationCard />} />
+        <StatCard label="Wholesale" value={String(customers.filter((c) => c.type === "Wholesale").length)} icon={<PiStorefront />} />
       </div>
 
       <Panel className="mt-8">
@@ -69,20 +76,25 @@ export default function AdminCustomersPage({ searchParams }: { searchParams: Pro
               </tr>
             </thead>
             <tbody>
-              {shown.length === 0 && (
+              {loading && (
+                <tr>
+                  <Td className="italic">Loading customers…</Td>
+                </tr>
+              )}
+              {!loading && shown.length === 0 && (
                 <tr>
                   <Td className="italic">No customers found.</Td>
                 </tr>
               )}
               {shown.map((c, i) => (
-                <tr key={c.id} className={i % 2 ? "bg-[#3f3f3f]" : "bg-[#4a4a4a]"}>
+                <tr key={c.email} className={i % 2 ? "bg-[#3f3f3f]" : "bg-[#4a4a4a]"}>
                   <Td>
                     <button
-                      onClick={() => setCustomers((list) => list.map((x) => (x.id === c.id ? { ...x, starred: !x.starred } : x)))}
-                      aria-label={c.starred ? `Unstar ${c.name}` : `Star ${c.name}`}
+                      onClick={() => setStarred((list) => (list.includes(c.email) ? list.filter((x) => x !== c.email) : [...list, c.email]))}
+                      aria-label={starred.includes(c.email) ? `Unstar ${c.name}` : `Star ${c.name}`}
                       className="text-cookie text-lg"
                     >
-                      {c.starred ? <PiStarFill /> : <PiStar />}
+                      {starred.includes(c.email) ? <PiStarFill /> : <PiStar />}
                     </button>
                   </Td>
                   <Td>{c.id}</Td>

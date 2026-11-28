@@ -1,4 +1,4 @@
-import { Product, Customer } from "@/types/models";
+import { Product } from "@/types/models";
 
 const cakeSizes = { label: "Size", values: ["Small", "Medium", "Large"] };
 const sweetness = { label: "Sweetness", values: ["Regular", "Sugar", "No Sugar"] };
@@ -12,7 +12,7 @@ export const products: Product[] = [
     description: "Vibrant, creamy fusion of earthy matcha and sweet strawberry.",
     longDescription:
       "A vibrant, creamy fusion of earthy matcha and sweet strawberry. Smooth matcha cream is layered with bright strawberry for a treat that is fresh, balanced and just a little bit indulgent.",
-    imageUrl: "/images/Strawberry matcha.jpg",
+    imageUrl: "/images/strawberry-matcha.jpg",
     category: "Limited",
     flavors: ["Fruity", "Creamy"],
     size: "150ml",
@@ -27,7 +27,7 @@ export const products: Product[] = [
     description: "Compact shot of rich, bold coffee sealed for freshness and ready to enjoy anywhere.",
     longDescription:
       "A compact shot of rich, bold coffee. Freshly ground beans, perfectly measured and tamped, sealed to preserve purity and ready to enjoy anywhere.",
-    imageUrl: "/images/Single expresso.jpg",
+    imageUrl: "/images/single-espresso.jpg",
     category: "Coffee",
     flavors: ["Classic"],
     size: "50ml",
@@ -42,7 +42,7 @@ export const products: Product[] = [
     description: "Creamy desert that blends cheesecake with crushed Oreos.",
     longDescription:
       "A creamy dessert that blends smooth cheesecake with crushed Oreos. Every spoonful gives you that classic cookies-and-cream crunch in a velvety layer.",
-    imageUrl: "/images/Oreo cheesecake.jpg",
+    imageUrl: "/images/oreo-cheesecake.jpg",
     category: "Cakes",
     flavors: ["Cookie", "Creamy"],
     size: "150ml",
@@ -57,7 +57,7 @@ export const products: Product[] = [
     description: "Bright, creamy cheesecake layered with mixed fresh fruits for a refreshing bite.",
     longDescription:
       "A bright, creamy cheesecake layered with mixed fresh fruits for a refreshing bite, delivering a vibrant blend of sweetness and tang that feels light, juicy, and uplifting. Each spoonful brings a burst of fresh flavor wrapped in smooth, velvety cheesecake for a perfectly balanced treat.",
-    imageUrl: "/images/fruit salad.jpg",
+    imageUrl: "/images/fruit-salad.jpg",
     category: "Cakes",
     flavors: ["Fruity", "Creamy"],
     size: "150ml",
@@ -71,7 +71,7 @@ export const products: Product[] = [
     description: "Lotus-infused cheesecake for a sweet, deeply comforting flavor.",
     longDescription:
       "Lotus-infused cheesecake for a sweet, deeply comforting flavor. Caramelised biscuit crumbs and silky cream come together in every layer.",
-    imageUrl: "/images/Lotus cheesecake.jpg",
+    imageUrl: "/images/lotus-cheesecake.jpg",
     category: "Cakes",
     flavors: ["Cookie", "Creamy"],
     size: "150ml",
@@ -85,7 +85,7 @@ export const products: Product[] = [
     description: "Hazelnut-cream cheesecake blended with chocolate wafers for Kinder Bueno lovers.",
     longDescription:
       "Hazelnut-cream cheesecake blended with chocolate wafers. Made for Kinder Bueno lovers who want something rich, nutty and chocolatey.",
-    imageUrl: "/images/Kinder bueno.jpg",
+    imageUrl: "/images/kinder-bueno.jpg",
     category: "Cakes",
     flavors: ["Chocolatey", "Creamy"],
     size: "150ml",
@@ -113,7 +113,7 @@ export const products: Product[] = [
     description: "Bold, concentrated burst of rich coffee, with the grab-and-go convenience.",
     longDescription:
       "A bold, concentrated burst of rich coffee with grab-and-go convenience. Two shots, sealed fresh.",
-    imageUrl: "/images/double expresso.jpg",
+    imageUrl: "/images/double-espresso.jpg",
     category: "Coffee",
     flavors: ["Classic"],
     size: "100ml",
@@ -125,7 +125,7 @@ export const products: Product[] = [
     price: 30,
     tag: "",
     description: "Curated 4-pack including Tiramisu, Lotus, Oreo, and Fruit Salad cheesecakes.",
-    imageUrl: "/images/classic bundle.jpg",
+    imageUrl: "/images/classic-bundle.jpg",
     category: "Bundles",
     flavors: ["Classic", "Cookie", "Fruity"],
     size: "4-Pack",
@@ -136,7 +136,7 @@ export const products: Product[] = [
     price: 6,
     tag: "",
     description: "Single and double duo offers a balanced caffeine pairing.",
-    imageUrl: "/images/expresso duo.jpg",
+    imageUrl: "/images/espresso-duo.jpg",
     category: "Bundles",
     flavors: ["Classic"],
     size: "4-Pack",
@@ -147,7 +147,7 @@ export const products: Product[] = [
     price: 14,
     tag: "",
     description: "Mixed espresso bundle for four. Or four for yourself.",
-    imageUrl: "/images/expresso duo.jpg",
+    imageUrl: "/images/espresso-duo.jpg",
     category: "Bundles",
     flavors: ["Classic"],
     size: "4-Pack",
@@ -160,39 +160,3 @@ export function getProduct(id: number): Product | undefined {
 
 export const SHIPPING_FEE = 1.99;
 export const TAX_RATE = 0.05;
-
-export const customers: Customer[] = [
-  {
-    userID: 1,
-    customerId: 1001,
-    name: "Jordan Diaz",
-    email: "jordan@example.com",
-    passwords: "password123",
-    phone: "403-555-0101",
-    address: "123 Main St",
-    loyaltypoints: 100,
-  },
-  {
-    userID: 2,
-    customerId: 1002,
-    name: "LÄYRD Admin",
-    email: "admin@layrd.ca",
-    passwords: "admin123",
-    phone: "403-555-0100",
-    address: "123 St. NE, Calgary, AB",
-    loyaltypoints: 0,
-    role: "admin",
-  },
-  {
-    userID: 3,
-    customerId: 1003,
-    name: "Adam Ghanem",
-    company: "Café Aroma",
-    email: "cafe.aroma@coffee.com",
-    passwords: "wholesale123",
-    phone: "403-555-0199",
-    address: "17 Ave SW, Calgary, AB",
-    loyaltypoints: 0,
-    role: "wholesale",
-  },
-];

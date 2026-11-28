@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
 import { wholesaleTiers, money } from "@/lib/adminData";
-import { BASE_CAN_PRICE, quote, tierFor, useWholesaleOrders } from "@/lib/wholesale";
+import { tierFor, useWholesaleCatalog, useWholesaleOrders } from "@/lib/wholesale";
 
 const card = "bg-[#3f3f3f] border border-gold/70 rounded-sm p-6";
 const field = "w-full h-10 bg-white/25 rounded-full px-5 text-sm outline-none placeholder:text-white/80";
@@ -12,9 +12,18 @@ const goldBtn = "bg-gold text-black text-sm rounded-full px-5 h-10 hover:bg-whit
 
 export default function WholesaleDashboard() {
   const { user } = useAuth();
-  const { orders, addOrder } = useWholesaleOrders();
+  const { orders, placeOrder } = useWholesaleOrders();
+  const { items: catalog } = useWholesaleCatalog();
   const [qty, setQty] = useState(200);
   const [flavour, setFlavour] = useState("Mixed");
+  const [busy, setBusy] = useState(false);
+  const cakes = catalog.filter((p) => p.category === "cakes");
+  // "Mixed" splits the order evenly across the cake flavours
+  const lines =
+    flavour === "Mixed"
+      ? cakes.map((p, i) => ({ productId: p.id, quantity: Math.floor(qty / cakes.length) + (i < qty % cakes.length ? 1 : 0) }))
+      : catalog.filter((p) => p.name === flavour).map((p) => ({ productId: p.id, quantity: qty }));
+  const estimate = lines.reduce((n, l) => n + l.quantity * (catalog.find((p) => p.id === l.productId)?.wholesale_price ?? 0), 0);
   const [quoteMsg, setQuoteMsg] = useState("");
   const [recurring, setRecurring] = useState(true);
   const [message, setMessage] = useState("");
@@ -31,8 +40,8 @@ export default function WholesaleDashboard() {
 
       <div className="grid grid-cols-[minmax(0,1fr)] md:grid-cols-2 xl:grid-cols-3 gap-6 mt-10">
         <section className={card}>
-          <h2 className="text-gold">Tiered pricing</h2>
-          <p className="text-xs">Based on cans per month · you&apos;ve ordered {monthly} this month</p>
+          <h2 className="text-gold">Volume discounts</h2>
+          <p className="text-xs">Applied to your monthly invoice · {monthly} cans ordered this month</p>
           <ul className="mt-6 space-y-5">
             {wholesaleTiers.map((t) => (
               <li
@@ -52,11 +61,13 @@ export default function WholesaleDashboard() {
           <p className="text-xs">Minimum 50 cans per request</p>
           <form
             className="mt-6 space-y-4"
-            onSubmit={(e) => {
+            onSubmit={async (e) => {
               e.preventDefault();
               if (qty < 50) return setQuoteMsg("Minimum is 50 cans.");
-              const order = addOrder({ cans: qty, total: quote(qty), recurring: false, note: `Flavour: ${flavour}` });
-              setQuoteMsg(`Quote ${order.id} sent: ${money(order.total)} — we'll confirm stock within 24h.`);
+              setBusy(true);
+              const { order, error } = await placeOrder(lines.filter((l) => l.quantity > 0));
+              setBusy(false);
+              setQuoteMsg(error ?? `Order #${order!.orderNumber} placed: ${money(Number(order!.total))}. We'll confirm stock and send your invoice.`);
             }}
           >
             <label className="block">
@@ -66,7 +77,7 @@ export default function WholesaleDashboard() {
             <label className="block">
               <span className="sr-only">Flavour</span>
               <select value={flavour} onChange={(e) => setFlavour(e.target.value)} className={`${field} appearance-none`} aria-label="Flavour">
-                {["Mixed", "Tiramisu", "Fruit Salad", "Lotus", "Oreo", "Kinder Bueno", "Espresso shots"].map((f) => (
+                {["Mixed", ...catalog.map((p) => p.name)].map((f) => (
                   <option key={f} className="text-black">
                     {f}
                   </option>
@@ -74,12 +85,12 @@ export default function WholesaleDashboard() {
               </select>
             </label>
             <p className="text-[11px] text-center">
-              Estimated {money(quote(Math.max(qty, 0)))} ({tierFor(qty)?.discount ?? 0}% off ${BASE_CAN_PRICE.toFixed(2)}/can)
+              Estimated {money(estimate)} at partner pricing (before tax)
             </p>
             {quoteMsg && <p className="text-xs text-gold">{quoteMsg}</p>}
             <div className="flex justify-end">
-              <button type="submit" className={goldBtn}>
-                Request quote
+              <button type="submit" disabled={busy} className={`${goldBtn} disabled:opacity-50`}>
+                {busy ? "Placing…" : "Place bulk order"}
               </button>
             </div>
           </form>
@@ -89,13 +100,9 @@ export default function WholesaleDashboard() {
           <h2 className="text-gold text-sm">Product catalog</h2>
           <p className="text-xs">Wholesale unit pricing</p>
           <ul className="mt-5 space-y-4 text-xs">
-            {[
-              ["Tiramisu Classic", "$3.24 / can"],
-              ["Strawberry Layer", "$3.24 / can"],
-              ["Espresso Shot Pack", "$2.68 / unit"],
-            ].map(([n, p]) => (
-              <li key={n} className="h-10 bg-white/20 rounded-full px-4 flex justify-between items-center">
-                {n} <span className="text-gold">{p}</span>
+            {catalog.slice(0, 3).map((p) => (
+              <li key={p.id} className="h-10 bg-white/20 rounded-full px-4 flex justify-between items-center">
+                {p.name} <span className="text-gold">{money(p.wholesale_price)} / unit</span>
               </li>
             ))}
           </ul>

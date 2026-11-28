@@ -1,0 +1,55 @@
+import { Category, FlavorProfile, Product, SizeOption } from "@/types/models";
+
+/** Row shape of public.products in Supabase */
+export interface ProductRow {
+  id: number;
+  name: string;
+  price: number | string;
+  wholesale_price?: number | string;
+  wholesale_min_qty?: number;
+  tag: string;
+  description: string;
+  long_description: string | null;
+  image_url: string;
+  category: "cakes" | "coffee" | "bundles";
+  flavors: string[];
+  pack_size: string;
+  sizes: string[] | null;
+  added_order: number;
+  stock: number;
+  active: boolean;
+}
+
+const title = (s: string) => s.charAt(0).toUpperCase() + s.slice(1).toLowerCase();
+
+export function rowToProduct(r: ProductRow): Product & { stock: number; visible: boolean; wholesalePrice: number; wholesaleMinQty: number } {
+  const category: Category =
+    r.tag === "LIMITED" ? "Limited" : r.category === "cakes" ? "Cakes" : r.category === "coffee" ? "Coffee" : "Bundles";
+  return {
+    productID: r.id,
+    name: r.name,
+    price: Number(r.price),
+    tag: r.tag ?? "",
+    description: r.description ?? "",
+    longDescription: r.long_description ?? undefined,
+    imageUrl: r.image_url,
+    category,
+    flavors: (r.flavors ?? []).map(title) as FlavorProfile[],
+    size: (r.pack_size ?? "150ml") as SizeOption,
+    options: r.sizes?.length
+      ? { label: "Size", values: r.sizes.map(title) }
+      : r.category === "coffee"
+        ? { label: "Sweetness", values: ["Regular", "Sugar", "No Sugar"] }
+        : undefined,
+    stock: r.stock,
+    visible: r.active,
+    wholesalePrice: Number(r.wholesale_price ?? 0),
+    wholesaleMinQty: r.wholesale_min_qty ?? 12,
+  };
+}
+
+/** Turns a Supabase/Postgres error into a short message for customers. */
+export function friendlyError(e: unknown): string {
+  const msg = (e as { message?: string })?.message ?? String(e);
+  return msg.replace(/^.*?ERROR:\s*/, "").replace(/\s*\(SQLSTATE.*$/, "");
+}

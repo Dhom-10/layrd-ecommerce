@@ -90,8 +90,8 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
           <PiGear className="text-2xl" aria-hidden="true" /> Settings
         </Link>
         <button
-          onClick={() => {
-            logout();
+          onClick={async () => {
+            await logout();
             router.push("/login");
           }}
           className="flex items-center gap-5 font-montserrat text-sm tracking-[0.1em] text-red-500"

@@ -1,119 +1,101 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState, ReactNode } from "react";
-import { Customer } from "@/types/models";
-import { customers as seedCustomers } from "@/lib/data";
+import { createContext, useContext, useEffect, useState, ReactNode, useCallback } from "react";
+import { supabase } from "@/lib/supabase";
 
-/**
- * Front-end only auth for the demo. Accounts are kept in localStorage so a new
- * sign-up survives a refresh. Replace with real API calls when the backend is ready.
- */
+export interface AppUser {
+  id: string;
+  email: string;
+  name: string;
+  role: "customer" | "admin" | "wholesale";
+  company?: string;
+  phone: string;
+  address: string;
+}
+
 interface AuthContextType {
-  user: Customer | null;
+  user: AppUser | null;
   ready: boolean;
-  login: (email: string, password: string) => Customer | null;
-  register: (name: string, email: string, password: string) => { user?: Customer; error?: string };
-  logout: () => void;
-  updateUser: (changes: Partial<Pick<Customer, "name" | "phone" | "address">>) => void;
+  login: (email: string, password: string) => Promise<{ user?: AppUser; error?: string }>;
+  register: (name: string, email: string, password: string) => Promise<{ user?: AppUser; error?: string; needsConfirm?: boolean }>;
+  logout: () => Promise<void>;
+  updateUser: (changes: Partial<Pick<AppUser, "name" | "phone" | "address">>) => Promise<string | null>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-const USERS_KEY = "layrd-users";
-const SESSION_KEY = "layrd-session";
-
-function readUsers(): Customer[] {
-  try {
-    const saved = localStorage.getItem(USERS_KEY);
-    const extra: Customer[] = saved ? JSON.parse(saved) : [];
-    return [...seedCustomers, ...extra.filter((u) => !seedCustomers.some((s) => s.email === u.email))];
-  } catch {
-    return [...seedCustomers];
-  }
+async function loadProfile(id: string, email: string): Promise<AppUser> {
+  const { data } = await supabase.from("profiles").select("full_name, business_name, role, phone, address").eq("id", id).maybeSingle();
+  return {
+    id,
+    email,
+    name: data?.full_name ?? email.split("@")[0],
+    role: (data?.role as AppUser["role"]) ?? "customer",
+    company: data?.business_name ?? undefined,
+    phone: data?.phone ?? "",
+    address: data?.address ?? "",
+  };
 }
 
-function writeUsers(users: Customer[]) {
-  try {
-    const extra = users.filter((u) => !seedCustomers.some((s) => s.email === u.email));
-    localStorage.setItem(USERS_KEY, JSON.stringify(extra));
-  } catch {
-    // ignore
-  }
-}
-
+/** Real accounts, stored in Supabase Auth. Roles come from public.profiles. */
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<Customer | null>(null);
+  const [user, setUser] = useState<AppUser | null>(null);
   const [ready, setReady] = useState(false);
 
-  useEffect(() => {
-    /* eslint-disable react-hooks/set-state-in-effect -- localStorage is only available after mount */
-    try {
-      const email = localStorage.getItem(SESSION_KEY);
-      if (email) setUser(readUsers().find((u) => u.email === email) ?? null);
-    } catch {
-      // ignore
-    }
+  const refresh = useCallback(async () => {
+    const { data } = await supabase.auth.getSession();
+    const s = data.session;
+    setUser(s ? await loadProfile(s.user.id, s.user.email ?? "") : null);
     setReady(true);
-    /* eslint-enable react-hooks/set-state-in-effect */
   }, []);
 
-  function startSession(u: Customer) {
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- initial session load from Supabase
+    refresh();
+    const { data } = supabase.auth.onAuthStateChange((event) => {
+      if (event === "SIGNED_OUT") setUser(null);
+    });
+    return () => data.subscription.unsubscribe();
+  }, [refresh]);
+
+  async function login(email: string, password: string) {
+    const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+    if (error || !data.user) return { error: error?.message === "Email not confirmed" ? "Please confirm your email first (check your inbox)." : "Invalid email or password" };
+    const u = await loadProfile(data.user.id, data.user.email ?? "");
     setUser(u);
-    try {
-      localStorage.setItem(SESSION_KEY, u.email);
-    } catch {
-      // ignore
-    }
+    return { user: u };
   }
 
-  function login(email: string, password: string) {
-    const found = readUsers().find(
-      (u) => u.email.toLowerCase() === email.trim().toLowerCase() && u.passwords === password
-    );
-    if (found) startSession(found);
-    return found ?? null;
-  }
-
-  function register(name: string, email: string, password: string) {
-    const users = readUsers();
-    if (users.some((u) => u.email.toLowerCase() === email.trim().toLowerCase())) {
-      return { error: "An account with this email already exists." };
-    }
-    const id = users.length + 1;
-    const newUser: Customer = {
-      userID: id,
-      customerId: 1000 + id,
-      name,
+  async function register(name: string, email: string, password: string) {
+    const { data, error } = await supabase.auth.signUp({
       email: email.trim(),
-      passwords: password,
-      phone: "",
-      address: "",
-      loyaltypoints: 0,
-    };
-    writeUsers([...users, newUser]);
-    startSession(newUser);
-    return { user: newUser };
+      password,
+      options: { data: { full_name: name }, emailRedirectTo: typeof window !== "undefined" ? `${window.location.origin}/login` : undefined },
+    });
+    if (error) return { error: error.message };
+    if (!data.session) return { needsConfirm: true };
+    const u = await loadProfile(data.user!.id, data.user!.email ?? "");
+    setUser(u);
+    return { user: u };
   }
 
-  function logout() {
+  async function logout() {
+    await supabase.auth.signOut();
     setUser(null);
-    try {
-      localStorage.removeItem(SESSION_KEY);
-    } catch {
-      // ignore
-    }
   }
 
-  function updateUser(changes: Partial<Pick<Customer, "name" | "phone" | "address">>) {
-    if (!user) return;
-    const updated = { ...user, ...changes };
-    setUser(updated);
-    writeUsers(readUsers().map((u) => (u.email === user.email ? updated : u)));
+  async function updateUser(changes: Partial<Pick<AppUser, "name" | "phone" | "address">>) {
+    if (!user) return "Not signed in";
+    const { error } = await supabase
+      .from("profiles")
+      .update({ full_name: changes.name ?? user.name, phone: changes.phone ?? user.phone, address: changes.address ?? user.address })
+      .eq("id", user.id);
+    if (error) return error.message;
+    setUser({ ...user, ...changes });
+    return null;
   }
 
-  return (
-    <AuthContext.Provider value={{ user, ready, login, register, logout, updateUser }}>{children}</AuthContext.Provider>
-  );
+  return <AuthContext.Provider value={{ user, ready, login, register, logout, updateUser }}>{children}</AuthContext.Provider>;
 }
 
 export function useAuth() {

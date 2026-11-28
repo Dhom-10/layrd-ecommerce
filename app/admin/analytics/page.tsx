@@ -3,20 +3,22 @@
 import { useState } from "react";
 import Image from "next/image";
 import { PiMoney, PiTote, PiForkKnife, PiStorefront } from "react-icons/pi";
-import { bestSelling, money, revenueSeries } from "@/lib/adminData";
-import { products } from "@/lib/data";
+import { money } from "@/lib/adminData";
+import { useAdmin } from "@/context/AdminContext";
+import { peakHour, productSales, revenue, revenueSeries, weekChange } from "@/lib/adminStats";
 import { PageTitle, Panel, Pill, StatCard, Td, Th } from "../ui";
 
-type Range = keyof typeof revenueSeries;
+type Range = "Daily" | "Weekly" | "Monthly";
+const COLORS = ["#c084fc", "#2563eb", "#fb923c", "#22c55e"];
 
 function RevenueChart({ data }: { data: { label: string; value: number }[] }) {
   const [hover, setHover] = useState<number | null>(null);
   const W = 640, H = 260, P = 48;
-  const max = Math.max(...data.map((d) => d.value)) * 1.15;
+  const max = Math.max(10, ...data.map((d) => d.value)) * 1.15;
   const x = (i: number) => P + (i * (W - P - 10)) / (data.length - 1);
   const y = (v: number) => H - 30 - (v / max) * (H - 50);
   const path = data.map((d, i) => `${i ? "L" : "M"}${x(i)},${y(d.value)}`).join(" ");
-  const ticks = [0.25, 0.5, 0.75, 1].map((t) => Math.round((max * t) / 100) * 100);
+  const ticks = [0.25, 0.5, 0.75, 1].map((t) => Math.round(max * t));
 
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto bg-[#1c1c1c]" role="img" aria-label="Revenue trend chart">
@@ -51,7 +53,7 @@ function RevenueChart({ data }: { data: { label: string; value: number }[] }) {
   );
 }
 
-function Donut() {
+function Donut({ bestSelling }: { bestSelling: { name: string; share: number; color: string }[] }) {
   const r = 40, c = 2 * Math.PI * r;
   // Where each slice starts = sum of the slices before it
   const offsets = bestSelling.map((_, i) => bestSelling.slice(0, i).reduce((n, s) => n + (s.share / 100) * c, 0));
@@ -69,21 +71,28 @@ function Donut() {
 
 export default function AdminAnalyticsPage() {
   const [range, setRange] = useState<Range>("Daily");
-  const top = [4, 2, 7].map((id) => products.find((p) => p.productID === id)!);
-  const rows = [
-    { units: 300, revenue: 5000, growth: 9 },
-    { units: 300, revenue: 800, growth: 12.2 },
-    { units: 150, revenue: 5000, growth: 7.3 },
-  ];
+  const { orders, products, loading } = useAdmin();
+  const sales = productSales(orders, products);
+  const totalUnits = sales.reduce((n, s) => n + s.units, 0) || 1;
+  const top3 = sales.slice(0, 3);
+  const others = sales.slice(3).reduce((acc, s) => ({ units: acc.units + s.units, revenue: acc.revenue + s.revenue }), { units: 0, revenue: 0 });
+  const bestSelling = [
+    ...top3.map((s, i) => ({ name: s.product.name, units: s.units, revenue: s.revenue, share: Math.round((s.units / totalUnits) * 100), color: COLORS[i] })),
+    { name: "Others", units: others.units, revenue: others.revenue, share: Math.round((others.units / totalUnits) * 100), color: COLORS[3] },
+  ].filter((b) => b.units > 0);
+  const cakes = sales.filter((s) => s.product.category !== "Coffee" && s.product.category !== "Bundles").reduce((n, s) => n + s.units, 0);
+  const coffee = sales.filter((s) => s.product.category === "Coffee").reduce((n, s) => n + s.units, 0);
+  const top = sales[0];
+  const rows = sales.filter((s) => s.units > 0).slice(0, 8);
 
   return (
     <>
       <PageTitle title="Analytics" subtitle="Performance and statistics for key metrics across all channels" />
       <div className="grid grid-cols-[minmax(0,1fr)] sm:grid-cols-2 xl:grid-cols-4 gap-5 md:gap-8">
-        <StatCard label="Revenue" value="$4,655.00" change={6.98} icon={<PiMoney />} />
-        <StatCard label="Sales by type" value="153 cakes · 256 coffee" change={5.56} icon={<PiTote />} />
-        <StatCard label="Most units sold" value="Fruit Salad · 125" change={0} icon={<PiForkKnife />} />
-        <StatCard label="Peak sale times" value="1:00 PM" icon={<PiStorefront />} />
+        <StatCard label="Revenue" value={money(revenue(orders))} change={weekChange(orders, revenue)} icon={<PiMoney />} />
+        <StatCard label="Sales by type" value={`${cakes} cakes · ${coffee} coffee`} icon={<PiTote />} />
+        <StatCard label="Most units sold" value={top && top.units ? `${top.product.name} · ${top.units}` : "—"} icon={<PiForkKnife />} />
+        <StatCard label="Peak order time" value={peakHour(orders)} icon={<PiStorefront />} />
       </div>
 
       <div className="grid grid-cols-[minmax(0,1fr)] xl:grid-cols-[1fr_250px] gap-6 mt-8">
@@ -94,18 +103,18 @@ export default function AdminAnalyticsPage() {
               <p className="font-montserrat text-xs text-white/60">Gross sales across all product lines</p>
             </div>
             <div className="bg-[#2a2a2a] rounded-lg p-1 flex text-xs font-sans tracking-wider">
-              {(Object.keys(revenueSeries) as Range[]).map((r) => (
+              {(["Daily", "Weekly", "Monthly"] as Range[]).map((r) => (
                 <button key={r} onClick={() => setRange(r)} className={`px-3 py-1 rounded ${range === r ? "bg-black text-cookie" : "text-cookie/80"}`}>
                   {r}
                 </button>
               ))}
             </div>
           </div>
-          <RevenueChart data={revenueSeries[range]} />
+          {loading ? <p className="font-serif italic">Loading…</p> : <RevenueChart data={revenueSeries(orders, range)} />}
         </Panel>
         <Panel className="p-5">
           <h2 className="font-sans font-semibold text-lg tracking-[0.1em] mb-4">Best Selling</h2>
-          <Donut />
+          {bestSelling.length ? <Donut bestSelling={bestSelling} /> : <p className="font-serif text-sm italic">No sales yet.</p>}
           <ul className="mt-5 space-y-3">
             {bestSelling.map((s) => (
               <li key={s.name} className="flex justify-between text-xs font-serif">
@@ -134,12 +143,12 @@ export default function AdminAnalyticsPage() {
               <Th>Category</Th>
               <Th>Units Sold</Th>
               <Th>Revenue</Th>
-              <Th>Growth</Th>
+              <Th>Share</Th>
               <Th>Inventory</Th>
             </tr>
           </thead>
           <tbody>
-            {top.map((p, i) => (
+            {rows.map(({ product: p, units, revenue: rev }, i) => (
               <tr key={p.productID} className={i % 2 ? "bg-[#3f3f3f]" : "bg-[#4a4a4a]"}>
                 <Td>
                   <span className="flex items-center gap-3 font-montserrat tracking-wider">
@@ -147,12 +156,12 @@ export default function AdminAnalyticsPage() {
                     {p.name}
                   </span>
                 </Td>
-                <Td>{p.category === "Coffee" ? "Coffee" : "Cake"}</Td>
-                <Td>{rows[i].units}</Td>
-                <Td>{money(rows[i].revenue)}</Td>
-                <Td className="text-cookie">+{rows[i].growth}%</Td>
+                <Td>{p.category === "Coffee" ? "Coffee" : p.category === "Bundles" ? "Bundle" : "Cake"}</Td>
+                <Td>{units}</Td>
+                <Td>{money(rev)}</Td>
+                <Td className="text-cookie">{Math.round((units / totalUnits) * 100)}% of units</Td>
                 <Td>
-                  <Pill>In stock</Pill>
+                  <Pill tone={p.stock === 0 ? "danger" : p.stock <= 20 ? "warning" : "neutral"}>{p.stock} in stock</Pill>
                 </Td>
               </tr>
             ))}

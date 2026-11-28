@@ -14,14 +14,18 @@ export default function LoginPage() {
   const router = useRouter();
   const { login } = useAuth();
 
-  function handleSubmit(e: React.FormEvent) {
+  const [loading, setLoading] = useState(false);
+
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    const result = login(email, password);
-    if (result !== null) {
-      setMessage(`Welcome, ${result.name}`);
-      router.push(result.role === "admin" ? "/admin" : result.role === "wholesale" ? "/wholesale" : "/home");
+    setLoading(true);
+    const { user, error } = await login(email, password);
+    setLoading(false);
+    if (user) {
+      setMessage(`Welcome, ${user.name}`);
+      router.push(user.role === "admin" ? "/admin" : user.role === "wholesale" ? "/wholesale" : "/home");
     } else {
-      setMessage("Invalid email or password");
+      setMessage(error ?? "Invalid email or password");
     }
   }
 
@@ -93,6 +97,7 @@ export default function LoginPage() {
                 </p>
                 <button
                   type="submit"
+                  disabled={loading}
                   aria-label="Log in"
                   className="size-10 rounded-full bg-choco text-white flex items-center justify-center text-xl hover:bg-black transition-colors"
                 >
@@ -100,7 +105,6 @@ export default function LoginPage() {
                 </button>
               </div>
 
-              <p className="text-[10px] text-black/60 mt-4">Demo account: jordan@example.com / password123</p>
               {message && (
                 <p className={`text-xs mt-4 ${message.startsWith("Welcome") ? "text-choco" : "text-red-700"}`}>{message}</p>
               )}

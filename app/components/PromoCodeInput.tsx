@@ -4,13 +4,13 @@ import { useState } from "react";
 import { useCart } from "@/context/CartContext";
 
 export default function PromoCodeInput() {
-  const { applyPromo, promoCode } = useCart();
+  const { applyPromo, promoCode, removePromo } = useCart();
   const [code, setCode] = useState("");
   const [error, setError] = useState("");
 
-  function apply() {
+  async function apply() {
     if (!code.trim()) return;
-    const err = applyPromo(code);
+    const err = await applyPromo(code);
     setError(err ?? "");
     if (!err) setCode("");
   }
@@ -38,7 +38,12 @@ export default function PromoCodeInput() {
       </div>
       {error && <p className="text-xs text-red-700 mt-1 font-serif">{error}</p>}
       {promoCode && !error && (
-        <p className="text-xs text-choco mt-1 font-serif">Code {promoCode} applied.</p>
+        <p className="text-xs text-choco mt-1 font-serif">
+          Code {promoCode} applied.{" "}
+          <button type="button" onClick={removePromo} className="underline">
+            Remove
+          </button>
+        </p>
       )}
     </div>
   );

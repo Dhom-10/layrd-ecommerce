@@ -3,17 +3,29 @@
 import Link from "next/link";
 import { PiWarning } from "react-icons/pi";
 import { useAdmin } from "@/context/AdminContext";
-import { alerts } from "@/lib/adminData";
+import { LOW_STOCK } from "@/lib/adminData";
 import { PageTitle, Panel } from "./ui";
 import DashboardStats from "./DashboardStats";
 import OrdersTable from "./OrdersTable";
 
 export default function AdminDashboard() {
-  const { orders } = useAdmin();
+  const { orders, products, loading, error } = useAdmin();
+  const low = products.filter((p) => p.visible && p.stock <= LOW_STOCK);
+  const unpaid = orders.filter((o) => o.paymentStatus === "unpaid");
+  const alerts = [
+    ...(unpaid.length
+      ? [{ id: "unpaid", title: "Unpaid orders", body: `${unpaid.length} order(s) are waiting for payment: ${unpaid.slice(0, 3).map((o) => o.id).join(", ")}.`, ago: "now", tone: "danger", href: "/admin/orders" }]
+      : []),
+    ...(low.length
+      ? [{ id: "low", title: "Low stock", body: low.map((p) => `${p.name} (${p.stock} left)`).join(", ") + " — below the threshold.", ago: "now", tone: "info", href: "/admin/products" }]
+      : []),
+    { id: "event", title: "Next drop", body: "Pistachio Tiramisu launches Aug 01. Review the event and coupon.", ago: "", tone: "warning", href: "/admin/promotions?tab=events" },
+  ];
 
   return (
     <>
       <PageTitle title="Overview" subtitle="Today’s performance and priority items" />
+      {error && <p className="mb-4 text-red-400 font-serif">{error}</p>}
       <DashboardStats />
 
       <div className="grid grid-cols-[minmax(0,1fr)] xl:grid-cols-[1fr_250px] gap-6 mt-8">
@@ -24,7 +36,7 @@ export default function AdminDashboard() {
               VIEW ALL
             </Link>
           </div>
-          <OrdersTable orders={orders.slice(0, 5)} />
+          {loading ? <p className="p-6 font-serif italic">Loading…</p> : <OrdersTable orders={orders.slice(0, 5)} />}
         </Panel>
 
         <Panel className="p-4">

@@ -58,13 +58,14 @@ function Coupons() {
   const [original, setOriginal] = useState<string | undefined>(coupons[0]?.code);
   const [msg, setMsg] = useState("");
 
-  function save(e: React.FormEvent) {
+  async function save(e: React.FormEvent) {
     e.preventDefault();
     const code = form.code.trim().toUpperCase();
     if (!code) return setMsg("Code is required.");
     if (code !== original && coupons.some((c) => c.code === code)) return setMsg("That code already exists.");
     if (form.value <= 0) return setMsg("Value must be more than 0.");
-    saveCoupon({ ...form, code }, original);
+    const err = await saveCoupon({ ...form, code }, original);
+    if (err) return setMsg(err);
     setOriginal(code);
     setMsg("Saved ✓ — customers can use this code at checkout.");
   }
@@ -173,7 +174,7 @@ function Coupons() {
               <span className="block font-serif text-xs text-white/70">Coupon code will be available to users to apply for discounts</span>
             </span>
           </label>
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-2 gap-3">
             <label className="block text-xs font-semibold tracking-wider">
               Min Order ($)
               <DarkInput type="number" min={0} value={form.minOrder} onChange={(e) => setForm({ ...form, minOrder: Number(e.target.value) })} />
@@ -182,11 +183,7 @@ function Coupons() {
               Usage Limit
               <DarkInput type="number" min={1} value={form.limit} onChange={(e) => setForm({ ...form, limit: Number(e.target.value) })} />
             </label>
-            <label className="block text-xs font-semibold tracking-wider">
-              Per User
-              <DarkInput type="number" min={1} value={form.perUser} onChange={(e) => setForm({ ...form, perUser: Number(e.target.value) })} />
-            </label>
-          </div>
+            </div>
           <div className="grid grid-cols-2 gap-3">
             <label className="block text-xs font-semibold tracking-wider">
               Start

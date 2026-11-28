@@ -2,36 +2,49 @@
 
 import { useState } from "react";
 import Image from "next/image";
-import { products } from "@/lib/data";
-import { FlavorProfile } from "@/types/models";
+import Link from "next/link";
 import { money } from "@/lib/adminData";
-import { useWholesaleOrders, tierFor } from "@/lib/wholesale";
+import { useWholesaleCatalog, useWholesaleOrders } from "@/lib/wholesale";
 
 const categories = [
   { label: "All products", match: () => true },
-  { label: "Bundles", match: (c: string) => c === "Bundles" },
-  { label: "Cake in a can", match: (c: string) => c === "Cakes" || c === "Limited" },
-  { label: "Espresso shots", match: (c: string) => c === "Coffee" },
+  { label: "Bundles", match: (c: string) => c === "bundles" },
+  { label: "Cake in a can", match: (c: string) => c === "cakes" },
+  { label: "Espresso shots", match: (c: string) => c === "coffee" },
 ];
-const flavours: FlavorProfile[] = ["Fruity", "Cookie", "Chocolatey", "Classic", "Creamy"];
-const WHOLESALE_RATE = 0.4; // wholesale unit price = 40% of retail
+const flavours = ["fruity", "cookie", "chocolatey", "classic", "creamy"];
+const title = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 export default function WholesaleCatalog() {
-  const { addOrder } = useWholesaleOrders();
+  const { items, error } = useWholesaleCatalog();
+  const { placeOrder } = useWholesaleOrders();
   const [cat, setCat] = useState(0);
-  const [flav, setFlav] = useState<FlavorProfile[]>([]);
+  const [flav, setFlav] = useState<string[]>([]);
   const [qty, setQty] = useState<Record<number, number>>({});
   const [msg, setMsg] = useState("");
+  const [busy, setBusy] = useState(false);
 
-  const shown = products.filter((p) => categories[cat].match(p.category) && (!flav.length || p.flavors.some((f) => flav.includes(f))));
-  const cans = Object.values(qty).reduce((n, q) => n + q, 0);
-  const subtotal = products.reduce((n, p) => n + (qty[p.productID] ?? 0) * p.price * WHOLESALE_RATE, 0);
-  const discount = tierFor(cans)?.discount ?? 0;
-  const total = subtotal * (1 - discount / 100);
+  const shown = items.filter((p) => categories[cat].match(p.category) && (!flav.length || p.flavors.some((f) => flav.includes(f))));
+  const lines = Object.entries(qty)
+    .filter(([, q]) => q > 0)
+    .map(([id, q]) => ({ productId: Number(id), quantity: q }));
+  const units = lines.reduce((n, l) => n + l.quantity, 0);
+  const total = lines.reduce((n, l) => n + l.quantity * (items.find((p) => p.id === l.productId)?.wholesale_price ?? 0), 0);
+  const belowMin = lines.filter((l) => l.quantity < (items.find((p) => p.id === l.productId)?.wholesale_min_qty ?? 0));
+
+  async function submit() {
+    setBusy(true);
+    const { order, error: err } = await placeOrder(lines);
+    setBusy(false);
+    if (err) return setMsg(err);
+    setQty({});
+    setMsg(`Order #${order!.orderNumber} placed ✓`);
+  }
 
   return (
     <>
       <h1 className="text-gold text-3xl tracking-[0.1em]">Shop all</h1>
+      {error && <p className="text-red-400 mt-4">{error}</p>}
       <div className="grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[175px_1fr] gap-10 mt-6">
         <aside className="bg-[#3f3f3f] border border-gold/70 rounded-sm p-5 h-fit text-xs">
           <h2 className="text-lg">Filters</h2>
@@ -56,7 +69,7 @@ export default function WholesaleCatalog() {
                     onChange={() => setFlav((v) => (v.includes(f) ? v.filter((x) => x !== f) : [...v, f]))}
                     className="accent-[#d4af37] size-4"
                   />
-                  {f}
+                  {title(f)}
                 </label>
               </li>
             ))}
@@ -64,28 +77,30 @@ export default function WholesaleCatalog() {
         </aside>
 
         <div>
-          <div className="grid grid-cols-[minmax(0,1fr)] sm:grid-cols-2 xl:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">
             {shown.map((p) => (
-              <article key={p.productID} className="bg-white text-black rounded-lg border-2 border-gold overflow-hidden flex flex-col">
-                <div className="relative aspect-[190/190]">
-                  <Image src={p.imageUrl} alt={p.name} fill sizes="(max-width: 640px) 100vw, 300px" className="object-cover" />
+              <article key={p.id} className="bg-white text-black rounded-lg border-2 border-gold overflow-hidden flex flex-col">
+                <div className="relative aspect-square">
+                  <Image src={p.image_url} alt={p.name} fill sizes="(max-width: 640px) 100vw, 300px" className="object-cover" />
                 </div>
                 <div className="p-4 flex flex-col flex-1">
                   <h2 className="tracking-[0.1em]">{p.name}</h2>
                   <p className="text-[11px] mt-1 flex-1">{p.description}</p>
-                  <div className="flex justify-between items-center mt-3">
+                  <div className="flex justify-between items-center mt-3 gap-2">
                     <p className="text-gold text-sm leading-tight">
-                      {money(p.price * WHOLESALE_RATE)}
+                      {money(p.wholesale_price)}
                       <br />
-                      <span className="text-[10px] text-black/50 line-through">{money(p.price)} retail</span>
+                      <span className="text-[10px] text-black/50">
+                        <span className="line-through">{money(p.price)}</span> · min {p.wholesale_min_qty}
+                      </span>
                     </p>
                     <input
                       type="number"
                       min={0}
-                      step={10}
-                      value={qty[p.productID] ?? 0}
-                      onChange={(e) => setQty({ ...qty, [p.productID]: Math.max(0, Number(e.target.value)) })}
-                      aria-label={`Cans of ${p.name}`}
+                      step={p.wholesale_min_qty}
+                      value={qty[p.id] ?? 0}
+                      onChange={(e) => setQty({ ...qty, [p.id]: Math.max(0, Number(e.target.value)) })}
+                      aria-label={`Units of ${p.name}`}
                       className="w-24 h-8 bg-black text-white text-center text-sm"
                     />
                   </div>
@@ -96,20 +111,23 @@ export default function WholesaleCatalog() {
 
           <div className="sticky bottom-0 mt-8 bg-[#3f3f3f] border border-gold p-4 flex flex-wrap items-center justify-between gap-3 text-sm">
             <span>
-              {cans} cans · {discount ? `${discount}% tier discount · ` : ""}
-              <span className="text-gold font-semibold">{money(total)}</span>
+              {units} units · <span className="text-gold font-semibold">{money(total)}</span> before tax
             </span>
-            {msg && <span className="text-gold text-xs">{msg}</span>}
+            {belowMin.length > 0 && <span className="text-red-300 text-xs">Some items are below their minimum.</span>}
+            {msg && (
+              <span className="text-gold text-xs">
+                {msg}{" "}
+                <Link href="/wholesale/orders" className="underline">
+                  View orders
+                </Link>
+              </span>
+            )}
             <button
-              disabled={cans < 50}
-              onClick={() => {
-                const o = addOrder({ cans, total, recurring: false });
-                setQty({});
-                setMsg(`Order ${o.id} placed ✓`);
-              }}
+              disabled={!units || belowMin.length > 0 || busy}
+              onClick={submit}
               className="bg-gold text-black rounded-full px-6 h-10 disabled:opacity-40"
             >
-              {cans < 50 ? "Minimum 50 cans" : "Place wholesale order"}
+              {busy ? "Placing…" : "Place wholesale order"}
             </button>
           </div>
         </div>

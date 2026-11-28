@@ -7,8 +7,18 @@ import Header from "@/app/components/Header";
 import Footer from "@/app/components/footer";
 import PageBanner from "@/app/components/PageBanner";
 import { useAuth } from "@/context/AuthContext";
-import { getOrderHistory } from "@/context/CartContext";
-import { Order } from "@/types/models";
+import { supabase } from "@/lib/supabase";
+
+interface MyOrder {
+  id: number;
+  order_number: string;
+  created_at: string;
+  total: number;
+  delivery_method: string;
+  status: string;
+  payment_status: string;
+  public_token: string;
+}
 
 type Tab = "profile" | "orders" | "security";
 
@@ -21,7 +31,8 @@ export default function AccountPage() {
   const [form, setForm] = useState({ name: "", phone: "", address: "" });
   const [notifications, setNotifications] = useState<boolean[]>([true, true, true]);
   const [saved, setSaved] = useState(false);
-  const [orders, setOrders] = useState<Order[]>([]);
+  const [orders, setOrders] = useState<MyOrder[]>([]);
+  const [saveError, setSaveError] = useState("");
 
   useEffect(() => {
     if (ready && !user) router.replace("/login");
@@ -31,7 +42,12 @@ export default function AccountPage() {
     /* eslint-disable react-hooks/set-state-in-effect -- sync form once the saved user loads */
     if (user) {
       setForm({ name: user.name, phone: user.phone, address: user.address });
-      setOrders(getOrderHistory().filter((o) => o.email.toLowerCase() === user.email.toLowerCase()));
+      supabase
+        .from("orders")
+        .select("id, order_number, created_at, total, delivery_method, status, payment_status, public_token")
+        .eq("user_id", user.id)
+        .order("created_at", { ascending: false })
+        .then(({ data }) => setOrders((data as MyOrder[]) ?? []));
     }
     /* eslint-enable react-hooks/set-state-in-effect */
   }, [user]);
@@ -47,9 +63,11 @@ export default function AccountPage() {
     );
   }
 
-  function save(e: React.FormEvent) {
+  async function save(e: React.FormEvent) {
     e.preventDefault();
-    updateUser(form);
+    const err = await updateUser(form);
+    setSaveError(err ?? "");
+    if (err) return;
     setSaved(true);
     setTimeout(() => setSaved(false), 2000);
   }
@@ -93,6 +111,7 @@ export default function AccountPage() {
                 </button>
               </div>
 
+              {saveError && <p className="text-xs text-red-700 mt-3">{saveError}</p>}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-6 mt-8">
                 <Field label="NAME" value={form.name} onChange={(v) => setForm({ ...form, name: v })} />
                 <div className="hidden sm:block" />
@@ -144,16 +163,17 @@ export default function AccountPage() {
               ) : (
                 <ul className="mt-6 divide-y divide-choco/30">
                   {orders.map((o) => (
-                    <li key={o.orderNumber + o.createdAt} className="py-4 flex flex-wrap justify-between gap-2 text-sm">
+                    <li key={o.id} className="py-4 flex flex-wrap justify-between gap-2 text-sm">
                       <div>
-                        <p className="font-semibold">{o.orderNumber}</p>
+                        <Link href={`/order-confirmation?id=${o.id}&token=${o.public_token}`} className="font-semibold underline">
+                          #{o.order_number}
+                        </Link>
                         <p className="text-xs mt-1">
-                          {new Date(o.createdAt).toLocaleDateString("en-CA", { dateStyle: "medium" })} ·{" "}
-                          {o.items.reduce((n, i) => n + i.quantity, 0)} items ·{" "}
-                          {o.deliveryMethod === "delivery" ? "Delivery" : "Pickup"}
+                          {new Date(o.created_at).toLocaleDateString("en-CA", { dateStyle: "medium" })} ·{" "}
+                          {o.delivery_method === "delivery" ? "Delivery" : "Pickup"} · {o.status.replace(/_/g, " ")}
                         </p>
                       </div>
-                      <span className="font-semibold">${o.total.toFixed(2)}</span>
+                      <span className="font-semibold">${Number(o.total).toFixed(2)}</span>
                     </li>
                   ))}
                 </ul>
@@ -166,8 +186,8 @@ export default function AccountPage() {
               <h2 className="text-xl tracking-wider">Security</h2>
               <p className="text-sm mt-4">Signed in as {user.email}</p>
               <button
-                onClick={() => {
-                  logout();
+                onClick={async () => {
+                  await logout();
                   router.push("/home");
                 }}
                 className="mt-6 bg-black text-white text-sm tracking-wider px-10 h-10 rounded-sm hover:bg-choco"

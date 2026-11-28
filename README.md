@@ -32,18 +32,26 @@ Hiding a product or changing stock updates the store; coupons created here work 
 ### Wholesale (`/wholesale`)
 Partner login, dashboard (tier pricing, bulk quotes, recurring order), catalog, order history, settings.
 
-## Demo accounts
+## Backend: Supabase + Stripe
 
-| Role | Email | Password |
+- **Database & login:** Supabase project `layrd-ecommerce` (tables: `products`, `profiles`, `orders`, `order_items`, `coupons`).
+  Row Level Security protects everything: visitors only see active products, customers only see their own orders,
+  admins see everything. Prices, stock and promo codes are checked inside the database (`place_order`), so they can't be faked from the browser.
+- **Roles:** set in `profiles.role` (`customer`, `wholesale`, `admin`). To make someone an admin, change their role in
+  Supabase → Table Editor → profiles.
+- **Payments:** Stripe Checkout in **test mode**. Without a Stripe key the site records a "test payment" so the demo still works.
+
+### Environment variables
+
+Copy `.env.example` to `.env.local` and fill in:
+
+| Variable | Where to find it | Secret? |
 | --- | --- | --- |
-| Customer | `jordan@example.com` | `password123` |
-| Admin | `admin@layrd.ca` | `admin123` |
-| Wholesale | `cafe.aroma@coffee.com` | `wholesale123` |
+| `SUPABASE_SECRET_KEY` | Supabase → Project Settings → API Keys → secret key | **Yes** |
+| `STRIPE_SECRET_KEY` | Stripe (Test mode) → Developers → API keys → `sk_test_...` | **Yes** |
 
-Promo codes: `LAYRD10`, `WELCOME`.
+The Supabase URL and publishable key are public and already built in. Add the same variables in Vercel → Settings → Environment Variables when you deploy.
 
-## Important: no backend yet
+Test card: `4242 4242 4242 4242`, any future date, any CVC.
 
-Accounts, carts, orders and admin changes are saved in the browser (`localStorage`) so the whole
-site can be demoed. Before going live, connect a real backend/database, real authentication
-(passwords are stored in plain text in the demo) and a payment provider (checkout is a mock).
+Promo codes: `LAYRD10`, `WELCOME` (manage them in `/admin/promotions`).

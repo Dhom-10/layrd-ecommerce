@@ -4,7 +4,6 @@ import { useMemo, useState } from "react";
 import Image from "next/image";
 import { PiMagnifyingGlass, PiCalendar, PiClock, PiCalendarX, PiFunnelSimple, PiPencilSimple, PiX } from "react-icons/pi";
 import { useAdmin } from "@/context/AdminContext";
-import { products as baseProducts } from "@/lib/data";
 import { LOW_STOCK, money, nextDrop } from "@/lib/adminData";
 import { Category, Product } from "@/types/models";
 import { ButtonGold, DarkInput, PageTitle, Panel, Pill, Td, Th } from "./ui";
@@ -12,20 +11,21 @@ import { ButtonGold, DarkInput, PageTitle, Panel, Pill, Td, Th } from "./ui";
 type StockFilter = "All" | "In Stock" | "Low Stock" | "Out of Stock" | "Hidden";
 
 const imageChoices = [
-  "/images/fruit salad.jpg",
+  "/images/fruit-salad.jpg",
   "/images/tiramisu.jpg",
-  "/images/Oreo cheesecake.jpg",
-  "/images/Lotus cheesecake.jpg",
-  "/images/Kinder bueno.jpg",
-  "/images/Strawberry matcha.jpg",
-  "/images/Single expresso.jpg",
-  "/images/double expresso.jpg",
-  "/images/classic bundle.jpg",
-  "/images/expresso duo.jpg",
+  "/images/oreo-cheesecake.jpg",
+  "/images/lotus-cheesecake.jpg",
+  "/images/kinder-bueno.jpg",
+  "/images/strawberry-matcha.jpg",
+  "/images/single-espresso.jpg",
+  "/images/double-espresso.jpg",
+  "/images/classic-bundle.jpg",
+  "/images/espresso-duo.jpg",
 ];
 
 export default function ProductManager({ mode, startOpen = false }: { mode: "products" | "bundles"; startOpen?: boolean }) {
-  const { inventory, updateInventory, customProducts, saveProduct } = useAdmin();
+  const { products, updateProduct, createProduct, loading, error: loadError } = useAdmin();
+  const updateInventory = updateProduct;
   const [query, setQuery] = useState("");
   const [stockFilter, setStockFilter] = useState<StockFilter>("All");
   const [category, setCategory] = useState<Category | "All">("All");
@@ -33,13 +33,10 @@ export default function ProductManager({ mode, startOpen = false }: { mode: "pro
 
   const all = useMemo(
     () =>
-      [...baseProducts, ...customProducts]
+      products
         .filter((p) => (mode === "bundles" ? p.category === "Bundles" : p.category !== "Bundles"))
-        .map((p) => {
-          const inv = inventory.find((i) => i.productID === p.productID);
-          return { ...p, sku: inv?.sku ?? `#${p.productID}`, stock: inv?.stock ?? 0, visible: inv?.visible ?? true, msrp: inv?.msrp };
-        }),
-    [customProducts, inventory, mode]
+        .map((p) => ({ ...p, msrp: undefined as number | undefined })),
+    [products, mode]
   );
 
   const counts = (visible: boolean, c: Category) => all.filter((p) => p.visible === visible && p.category === c).length;
@@ -168,7 +165,17 @@ export default function ProductManager({ mode, startOpen = false }: { mode: "pro
                   </tr>
                 </thead>
                 <tbody>
-                  {shown.length === 0 && (
+                  {loading && (
+                    <tr>
+                      <Td className="italic">Loading products…</Td>
+                    </tr>
+                  )}
+                  {loadError && (
+                    <tr>
+                      <Td className="text-red-400">{loadError}</Td>
+                    </tr>
+                  )}
+                  {!loading && shown.length === 0 && (
                     <tr>
                       <Td className="italic">No products match.</Td>
                     </tr>
@@ -231,17 +238,19 @@ export default function ProductManager({ mode, startOpen = false }: { mode: "pro
       {editing && (
         <ProductForm
           product={editing}
-          stock={inventory.find((i) => i.productID === editing.productID)?.stock ?? 20}
-          visible={inventory.find((i) => i.productID === editing.productID)?.visible ?? true}
-          isBase={baseProducts.some((p) => p.productID === editing.productID)}
+          stock={products.find((i) => i.productID === editing.productID)?.stock ?? 20}
+          visible={products.find((i) => i.productID === editing.productID)?.visible ?? true}
+          isNew={!products.some((p) => p.productID === editing.productID)}
           onClose={() => setEditing(null)}
-          onSave={(product, stock, visible) => {
-            if (baseProducts.some((p) => p.productID === product.productID)) {
-              updateInventory(product.productID, { stock, visible });
-            } else {
-              saveProduct(product, stock, visible);
+          onSave={async (product, stock, visible) => {
+            if (products.some((p) => p.productID === product.productID)) {
+              await updateProduct(product.productID, { stock, visible, price: product.price, name: product.name });
+              setEditing(null);
+              return null;
             }
-            setEditing(null);
+            const err = await createProduct(product, stock, visible);
+            if (!err) setEditing(null);
+            return err;
           }}
         />
       )}
@@ -268,17 +277,18 @@ function ProductForm({
   product,
   stock: initialStock,
   visible: initialVisible,
-  isBase,
+  isNew,
   onClose,
   onSave,
 }: {
   product: Product;
   stock: number;
   visible: boolean;
-  isBase: boolean;
+  isNew: boolean;
   onClose: () => void;
-  onSave: (p: Product, stock: number, visible: boolean) => void;
+  onSave: (p: Product, stock: number, visible: boolean) => Promise<string | null>;
 }) {
+  const [saving, setSaving] = useState(false);
   const [p, setP] = useState(product);
   const [stock, setStock] = useState(initialStock);
   const [visible, setVisible] = useState(initialVisible);
@@ -287,11 +297,14 @@ function ProductForm({
   return (
     <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="Edit product">
       <form
-        onSubmit={(e) => {
+        onSubmit={async (e) => {
           e.preventDefault();
           if (!p.name.trim()) return setError("Name is required.");
           if (!(p.price > 0)) return setError("Price must be more than 0.");
-          onSave({ ...p, name: p.name.trim() }, stock, visible);
+          setSaving(true);
+          const err = await onSave({ ...p, name: p.name.trim() }, stock, visible);
+          setSaving(false);
+          if (err) setError(err);
         }}
         className="bg-[#2a2a2a] border border-cookie w-full max-w-lg max-h-[90vh] overflow-y-auto p-6 space-y-4"
       >
@@ -301,24 +314,21 @@ function ProductForm({
             <PiX />
           </button>
         </div>
-        {isBase && (
-          <p className="text-xs text-white/60 font-serif">Core catalogue item: name and price are managed in code. You can change stock and visibility.</p>
-        )}
         <label className="block text-sm font-sans tracking-wider">
           Name
-          <DarkInput value={p.name} disabled={isBase} onChange={(e) => setP({ ...p, name: e.target.value })} />
+          <DarkInput value={p.name} onChange={(e) => setP({ ...p, name: e.target.value })} />
         </label>
         <div className="grid grid-cols-2 gap-4">
           <label className="block text-sm font-sans tracking-wider">
             Price ($)
-            <DarkInput type="number" min={0} step="0.5" disabled={isBase} value={p.price} onChange={(e) => setP({ ...p, price: Number(e.target.value) })} />
+            <DarkInput type="number" min={0} step="0.5" value={p.price} onChange={(e) => setP({ ...p, price: Number(e.target.value) })} />
           </label>
           <label className="block text-sm font-sans tracking-wider">
             Stock
             <DarkInput type="number" min={0} value={stock} onChange={(e) => setStock(Math.max(0, Number(e.target.value)))} />
           </label>
         </div>
-        {!isBase && (
+        {isNew && (
           <>
             <label className="block text-sm font-sans tracking-wider">
               Category
@@ -368,7 +378,9 @@ function ProductForm({
           <button type="button" onClick={onClose} className="px-4 h-10 border border-white/30 rounded-sm text-sm">
             Cancel
           </button>
-          <ButtonGold type="submit">Save</ButtonGold>
+          <ButtonGold type="submit" disabled={saving}>
+            {saving ? "Saving…" : "Save"}
+          </ButtonGold>
         </div>
       </form>
     </div>

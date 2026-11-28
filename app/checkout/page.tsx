@@ -12,8 +12,10 @@ import Footer from "@/app/components/footer";
 import PageBanner from "@/app/components/PageBanner";
 import PromoCodeInput from "@/app/components/PromoCodeInput";
 import { SHIPPING_FEE, TAX_RATE } from "@/lib/data";
+import { supabase } from "@/lib/supabase";
+import { friendlyError } from "@/lib/mappers";
 
-type Payment = "card" | "apple" | "google" | "paypal";
+type Payment = "card" | "apple" | "google";
 
 const emptyForm = {
   email: "",
@@ -23,18 +25,13 @@ const emptyForm = {
   city: "",
   province: "",
   zip: "",
-  cardNumber: "",
-  expiry: "",
-  cvv: "",
 };
-
-function makeOrderNumber() {
-  return `#ORD-${Date.now().toString().slice(-5)}`;
-}
 
 export default function CheckoutPage() {
   const router = useRouter();
-  const { items, getTotal, getDiscount, clearCart, setLastOrder } = useCart();
+  const { items, getTotal, getDiscount, clearCart, promoCode } = useCart();
+  const [submitting, setSubmitting] = useState(false);
+  const [serverError, setServerError] = useState("");
   const [delivery, setDelivery] = useState<"delivery" | "pickup">("delivery");
   const [payment, setPayment] = useState<Payment>("card");
   const [form, setForm] = useState(emptyForm);
@@ -58,7 +55,8 @@ export default function CheckoutPage() {
 
   const subtotal = getTotal();
   const discount = getDiscount();
-  const shipping = delivery === "delivery" && items.length > 0 ? SHIPPING_FEE : 0;
+  // Same rules as place_order in the database: free pickup, free delivery over $75
+  const shipping = delivery === "delivery" && items.length > 0 && subtotal < 75 ? SHIPPING_FEE : 0;
   const tax = (subtotal - discount) * TAX_RATE;
   const total = subtotal - discount + shipping + tax;
 
@@ -76,34 +74,49 @@ export default function CheckoutPage() {
       if (!form.province.trim()) e.province = "Required";
       if (!/^[A-Za-z]\d[A-Za-z] ?\d[A-Za-z]\d$/.test(form.zip.trim())) e.zip = "e.g. T3K 2H5";
     }
-    if (payment === "card") {
-      if (form.cardNumber.replace(/\s/g, "").length < 12) e.cardNumber = "Enter a card number";
-      if (!/^\d{2}\/\d{2}$/.test(form.expiry)) e.expiry = "MM/YY";
-      if (!/^\d{3,4}$/.test(form.cvv)) e.cvv = "3–4 digits";
-    }
     setErrors(e);
     return Object.keys(e).length === 0;
   }
 
-  function placeOrder(e: React.FormEvent) {
+  async function placeOrder(e: React.FormEvent) {
     e.preventDefault();
-    if (items.length === 0 || !validate()) return;
+    if (items.length === 0 || !validate() || submitting) return;
+    setSubmitting(true);
+    setServerError("");
 
-    setLastOrder({
-      orderNumber: makeOrderNumber(),
-      items,
-      subtotal,
-      discount,
-      shipping,
-      tax,
-      total,
-      deliveryMethod: delivery,
-      customerName: form.fullName,
-      email: form.email,
-      createdAt: new Date().toISOString(),
+    // 1) The database checks stock, prices and the promo code, then creates the order
+    const { data, error } = await supabase.rpc("place_order", {
+      p_customer: {
+        name: form.fullName,
+        email: form.email,
+        phone: form.phone,
+        address: delivery === "delivery" ? form.street : null,
+        city: form.city,
+        province: form.province,
+        postalCode: form.zip,
+      },
+      p_items: items.map((i) => ({ productId: i.product.productID, quantity: i.quantity, size: i.variant ?? "" })),
+      p_delivery: delivery,
+      p_coupon: promoCode,
     });
+    if (error || !data) {
+      setSubmitting(false);
+      return setServerError(friendlyError(error));
+    }
+
+    // 2) Payment: Stripe Checkout (or a test payment when Stripe isn't set up)
+    const res = await fetch("/api/checkout", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: data.id, token: data.token, method: payment }),
+    });
+    const body = await res.json().catch(() => ({}));
     clearCart();
-    router.push("/order-confirmation");
+    if (!res.ok || !body.url) {
+      router.push(`/order-confirmation?id=${data.id}&token=${data.token}&cancelled=1`);
+      return;
+    }
+    window.location.href = body.url;
   }
 
   if (items.length === 0) {
@@ -191,16 +204,14 @@ export default function CheckoutPage() {
                 </span>
               </div>
               {payment === "card" && (
-                <div className="grid grid-cols-2 sm:grid-cols-[1.5fr_1fr_0.75fr] gap-3 mt-6 [&>*:first-child]:col-span-2 sm:[&>*:first-child]:col-span-1">
-                  <Field label="Card Number" placeholder="0000 0000 0000" value={form.cardNumber} onChange={set("cardNumber")} error={errors.cardNumber} inputMode="numeric" />
-                  <Field label="Expiration" placeholder="MM/YY" value={form.expiry} onChange={set("expiry")} error={errors.expiry} />
-                  <Field label="Security Code" placeholder="CVV" value={form.cvv} onChange={set("cvv")} error={errors.cvv} inputMode="numeric" />
-                </div>
+                <p className="font-serif text-sm mt-5">
+                  You&apos;ll enter your card on Stripe&apos;s secure page after you place the order. We never see or store
+                  your card number.
+                </p>
               )}
             </div>
             <WalletOption label="Apple Pay" active={payment === "apple"} onClick={() => setPayment("apple")} badge={<span className="font-semibold inline-flex items-center gap-0.5"><PiAppleLogo /> Pay</span>} />
             <WalletOption label="Google Pay" active={payment === "google"} onClick={() => setPayment("google")} badge={<span className="font-semibold"><span className="text-[#4285f4]">G</span> Pay</span>} />
-            <WalletOption label="PayPal" active={payment === "paypal"} onClick={() => setPayment("paypal")} badge={<span className="font-bold italic text-[#003087]">Pay<span className="text-[#009cde]">Pal</span></span>} />
           </div>
         </div>
 
@@ -238,11 +249,17 @@ export default function CheckoutPage() {
             <PromoCodeInput />
           </div>
 
+          {serverError && <p className="text-sm text-red-700 mt-4 font-serif">{serverError}</p>}
           <button
             type="submit"
-            className="mt-6 w-full h-14 bg-black text-white btn-label text-sm flex items-center justify-center gap-2 hover:bg-choco transition-colors"
+            disabled={submitting}
+            className="disabled:opacity-60 mt-6 w-full h-14 bg-black text-white btn-label text-sm flex items-center justify-center gap-2 hover:bg-choco transition-colors"
           >
-            Place order <PiArrowRight />
+            {submitting ? "Placing order…" : (
+              <>
+                Place order <PiArrowRight />
+              </>
+            )}
           </button>
           {Object.keys(errors).length > 0 && (
             <p className="text-xs text-red-700 mt-2 font-serif">Please fix the highlighted fields.</p>
