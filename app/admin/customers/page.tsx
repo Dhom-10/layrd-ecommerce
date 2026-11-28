@@ -6,6 +6,7 @@ import { money } from "@/lib/adminData";
 import { useAdmin } from "@/context/AdminContext";
 import { summarizeCustomers } from "@/lib/adminStats";
 import { PageTitle, Panel, StatCard, Td, Th } from "../ui";
+import AccountRoles from "../AccountRoles";
 
 export default function AdminCustomersPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   const { q } = use(searchParams);
@@ -114,6 +115,7 @@ export default function AdminCustomersPage({ searchParams }: { searchParams: Pro
           </table>
         </div>
       </Panel>
+      <AccountRoles />
     </>
   );
 }
