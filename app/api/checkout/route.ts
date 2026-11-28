@@ -1,3 +1,5 @@
+import { sendOrderConfirmation } from "@/lib/email";
+import { ensureDelivery } from "@/lib/doordash";
 import { getOrder, stripe, supabasePublic } from "@/lib/server";
 
 /**
@@ -40,7 +42,10 @@ export async function POST(request: Request) {
   }
 
   // No Stripe key yet: record a test payment (allowed only while payments_test_mode is on in the database)
-  const { error } = await supabasePublic.rpc("confirm_order_payment", { p_id: id, p_token: token });
+  const { data: justPaid, error } = await supabasePublic.rpc("confirm_order_payment", { p_id: id, p_token: token });
   if (error) return Response.json({ error: error.message }, { status: 400 });
+  const { data: paid } = await supabasePublic.rpc("get_order_by_token", { p_id: id, p_token: token });
+  if (paid?.deliveryMethod === "delivery") await ensureDelivery(paid).catch(() => null);
+  if (justPaid === true && paid) await sendOrderConfirmation(paid, `${origin}/track?id=${id}&token=${token}`).catch(() => null);
   return Response.json({ url: confirmUrl });
 }

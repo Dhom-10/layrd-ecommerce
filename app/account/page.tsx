@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Header from "@/app/components/Header";
+import ChangePassword from "@/app/components/ChangePassword";
 import Footer from "@/app/components/footer";
 import PageBanner from "@/app/components/PageBanner";
 import { useAuth } from "@/context/AuthContext";
@@ -185,6 +186,9 @@ export default function AccountPage() {
             <div>
               <h2 className="text-xl tracking-wider">Security</h2>
               <p className="text-sm mt-4">Signed in as {user.email}</p>
+              <div className="mt-8">
+                <ChangePassword />
+              </div>
               <button
                 onClick={async () => {
                   await logout();

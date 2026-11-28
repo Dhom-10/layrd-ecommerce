@@ -4,6 +4,7 @@ import { createContext, useContext, useEffect, useState, ReactNode } from "react
 import { CartItem, Product } from "@/types/models";
 import { supabase } from "@/lib/supabase";
 import { friendlyError } from "@/lib/mappers";
+import { unitPrice } from "@/lib/pricing";
 
 interface CartContextType {
   items: CartItem[];
@@ -61,7 +62,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }, [items, promoCode, loaded]);
 
   // Re-check the code whenever the cart total changes (minimums, % of a new total)
-  const subtotalKey = items.reduce((n, i) => n + i.product.price * i.quantity, 0);
+  const subtotalKey = items.reduce((n, i) => n + unitPrice(i.product, i.variant) * i.quantity, 0);
   useEffect(() => {
     if (!promoCode) return;
     supabase.rpc("coupon_discount", { p_code: promoCode, p_subtotal: subtotalKey }).then(({ data, error }) => {
@@ -108,7 +109,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }
 
   function getTotal(): number {
-    return items.reduce((sum, i) => sum + i.product.price * i.quantity, 0);
+    return items.reduce((sum, i) => sum + unitPrice(i.product, i.variant) * i.quantity, 0);
   }
 
   /** Checks the code with the database. Returns an error message, or null when applied. */

@@ -2,9 +2,11 @@
 
 import { useMemo, useState } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import { PiMagnifyingGlass, PiCalendar, PiClock, PiCalendarX, PiFunnelSimple, PiPencilSimple, PiX } from "react-icons/pi";
 import { useAdmin } from "@/context/AdminContext";
-import { LOW_STOCK, money, nextDrop } from "@/lib/adminData";
+import { LOW_STOCK, money } from "@/lib/adminData";
+import { formatRelease, useReleases } from "@/lib/useReleases";
 import { Category, Product } from "@/types/models";
 import { ButtonGold, DarkInput, PageTitle, Panel, Pill, Td, Th } from "./ui";
 
@@ -29,6 +31,8 @@ export default function ProductManager({ mode, startOpen = false }: { mode: "pro
   const [query, setQuery] = useState("");
   const [stockFilter, setStockFilter] = useState<StockFilter>("All");
   const [category, setCategory] = useState<Category | "All">("All");
+  const { upcoming } = useReleases();
+  const next = upcoming[0];
   const [editing, setEditing] = useState<Product | null>(startOpen ? blankProduct(mode) : null);
 
   const all = useMemo(
@@ -46,8 +50,8 @@ export default function ProductManager({ mode, startOpen = false }: { mode: "pro
     const q = query.trim().toLowerCase();
     if (q && !`${p.sku} ${p.name}`.toLowerCase().includes(q)) return false;
     if (category !== "All" && p.category !== category) return false;
-    if (stockFilter === "In Stock") return p.visible && p.stock > LOW_STOCK;
-    if (stockFilter === "Low Stock") return p.visible && p.stock > 0 && p.stock <= LOW_STOCK;
+    if (stockFilter === "In Stock") return p.visible && p.stock > (p.lowStockAlert ?? LOW_STOCK);
+    if (stockFilter === "Low Stock") return p.visible && p.stock > 0 && p.stock <= (p.lowStockAlert ?? LOW_STOCK);
     if (stockFilter === "Out of Stock") return p.stock === 0;
     if (stockFilter === "Hidden") return !p.visible;
     return true;
@@ -118,18 +122,18 @@ export default function ProductManager({ mode, startOpen = false }: { mode: "pro
                 </p>
                 <Pill tone="warning">Pending</Pill>
               </div>
-              <p className="font-serif font-semibold text-2xl md:text-[28px] mt-2">{nextDrop.name}</p>
-              <p className="font-montserrat text-[11px] text-white/70 mt-1">{nextDrop.date}</p>
+              <p className="font-serif font-semibold text-2xl md:text-[28px] mt-2">{next?.name ?? "No drop scheduled"}</p>
+              <p className="font-montserrat text-[11px] text-white/70 mt-1">{next ? formatRelease(next.release_at) : "Add one in Upcoming Releases"}</p>
             </Panel>
             <Panel className="p-5 bg-gradient-to-r from-[#3f3f3f] via-[#3f3f3f] to-cookie flex justify-between">
               <div>
                 <p className="flex items-center gap-2 text-cookie font-montserrat font-semibold tracking-[0.15em] text-sm">
                   <PiClock className="text-xl" aria-hidden="true" /> SCHEDULING QUEUE
                 </p>
-                <p className="font-serif font-semibold text-xl mt-2">{nextDrop.upcoming} Upcoming Releases</p>
-                <a href="/admin/promotions?tab=events" className="font-montserrat text-[11px] text-cookie underline">
+                <p className="font-serif font-semibold text-xl mt-2">{upcoming.length} Upcoming Release{upcoming.length === 1 ? "" : "s"}</p>
+                <Link href="/admin/releases" className="font-montserrat text-[11px] text-cookie underline">
                   View Calendar →
-                </a>
+                </Link>
               </div>
               <PiCalendarX className="text-5xl text-white/70" aria-hidden="true" />
             </Panel>
@@ -207,7 +211,7 @@ export default function ProductManager({ mode, startOpen = false }: { mode: "pro
                           <Pill>Hidden</Pill>
                         ) : p.stock === 0 ? (
                           <Pill tone="danger">Out of stock</Pill>
-                        ) : p.stock <= LOW_STOCK ? (
+                        ) : p.stock <= (p.lowStockAlert ?? LOW_STOCK) ? (
                           <Pill tone="warning">Low stock ({p.stock})</Pill>
                         ) : (
                           <Pill>{p.stock} in stock</Pill>
@@ -221,9 +225,9 @@ export default function ProductManager({ mode, startOpen = false }: { mode: "pro
                           >
                             {p.visible ? "Hide" : "Show"}
                           </button>
-                          <button onClick={() => setEditing(p)} aria-label={`Edit ${p.name}`} className="text-lg">
+                          <Link href={`/admin/${mode}/${p.productID}`} aria-label={`Edit ${p.name}`} className="text-lg">
                             <PiPencilSimple />
-                          </button>
+                          </Link>
                         </div>
                       </Td>
                     </tr>

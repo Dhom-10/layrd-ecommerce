@@ -6,12 +6,13 @@ import Image from "next/image";
 import { PiCheck } from "react-icons/pi";
 import { Product } from "@/types/models";
 import { useCart } from "@/context/CartContext";
+import { defaultVariant as pickDefault } from "@/lib/pricing";
 
 export default function ProductCard({ product }: { product: Product & { stock?: number } }) {
   const soldOut = product.stock === 0;
   const { addItem } = useCart();
   const [added, setAdded] = useState(false);
-  const defaultVariant = product.options?.values[0];
+  const defaultVariant = pickDefault(product);
 
   function handleAdd() {
     addItem(product, 1, defaultVariant);

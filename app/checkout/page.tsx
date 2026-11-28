@@ -11,7 +11,8 @@ import Header from "@/app/components/Header";
 import Footer from "@/app/components/footer";
 import PageBanner from "@/app/components/PageBanner";
 import PromoCodeInput from "@/app/components/PromoCodeInput";
-import { SHIPPING_FEE, TAX_RATE } from "@/lib/data";
+import { unitPrice } from "@/lib/pricing";
+import { useStoreSettings } from "@/lib/useStoreSettings";
 import { supabase } from "@/lib/supabase";
 import { friendlyError } from "@/lib/mappers";
 
@@ -37,6 +38,7 @@ export default function CheckoutPage() {
   const [form, setForm] = useState(emptyForm);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const { user } = useAuth();
+  const settings = useStoreSettings();
 
   // Pre-fill details for signed-in customers
   useEffect(() => {
@@ -56,8 +58,8 @@ export default function CheckoutPage() {
   const subtotal = getTotal();
   const discount = getDiscount();
   // Same rules as place_order in the database: free pickup, free delivery over $75
-  const shipping = delivery === "delivery" && items.length > 0 && subtotal < 75 ? SHIPPING_FEE : 0;
-  const tax = (subtotal - discount) * TAX_RATE;
+  const shipping = delivery === "delivery" && items.length > 0 && subtotal < settings.free_delivery_over ? settings.delivery_fee : 0;
+  const tax = (subtotal - discount) * settings.tax_rate;
   const total = subtotal - discount + shipping + tax;
 
   const set = (key: keyof typeof emptyForm) => (e: React.ChangeEvent<HTMLInputElement>) =>
@@ -162,7 +164,7 @@ export default function CheckoutPage() {
             <MethodCard active={delivery === "pickup"} onClick={() => setDelivery("pickup")}>
               <PiStorefront className="text-2xl" />
               <span className="btn-label text-sm mt-3">Pickup</span>
-              <span className="btn-label text-[11px] mt-2">Pickup at 123 St. NE</span>
+              <span className="btn-label text-[11px] mt-2">Pickup at {settings.pickup_address.split(",")[0]}</span>
             </MethodCard>
           </div>
 
@@ -228,7 +230,7 @@ export default function CheckoutPage() {
                     {variant ? `${variant} ${product.options?.label ?? ""}` : "Standard"} · x{quantity}
                   </p>
                 </div>
-                <span className="heading-italic text-base">${(product.price * quantity).toFixed(2)}</span>
+                <span className="heading-italic text-base">${(unitPrice(product, variant) * quantity).toFixed(2)}</span>
               </li>
             ))}
           </ul>

@@ -10,7 +10,7 @@ import OrdersTable from "./OrdersTable";
 
 export default function AdminDashboard() {
   const { orders, products, loading, error } = useAdmin();
-  const low = products.filter((p) => p.visible && p.stock <= LOW_STOCK);
+  const low = products.filter((p) => p.visible && p.stock <= (p.lowStockAlert ?? LOW_STOCK));
   const unpaid = orders.filter((o) => o.paymentStatus === "unpaid");
   const alerts = [
     ...(unpaid.length

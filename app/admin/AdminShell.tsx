@@ -22,6 +22,7 @@ import {
 } from "react-icons/pi";
 import { useAuth } from "@/context/AuthContext";
 import { AdminProvider } from "@/context/AdminContext";
+/* eslint-disable @next/next/no-img-element -- brand SVG */
 import { SpiralMark } from "@/app/components/Logo";
 
 const nav = [
@@ -56,8 +57,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
     <aside className="w-[270px] bg-[#1c1c1c] border-r border-cookie flex flex-col h-full">
       <div className="pt-10 px-8 flex flex-col items-center">
         <Link href="/admin" className="flex flex-col items-center text-white" aria-label="Admin dashboard">
-          <SpiralMark className="w-20 h-20" />
-          <span className="font-montserrat text-4xl tracking-[0.1em] mt-1">LÄYRD</span>
+          <img src="/brand/white-primary.svg" alt="LÄYRD" className="h-32 w-auto" />
         </Link>
         <p className="font-serif italic text-white self-start mt-3">Admin Dashboard</p>
         <Link

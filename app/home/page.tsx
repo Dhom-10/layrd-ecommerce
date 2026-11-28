@@ -4,8 +4,7 @@ import Image from "next/image";
 import { PiJar, PiCherries, PiCoffeeBean, PiInstagramLogo } from "react-icons/pi";
 import Header from "@/app/components/Header";
 import Footer from "@/app/components/footer";
-import LiveChatButton from "@/app/components/LiveChatButton";
-import { products } from "@/lib/data";
+import FeaturedProducts from "./FeaturedProducts";
 
 const brandValues = [
   {
@@ -28,13 +27,11 @@ const brandValues = [
   },
 ];
 
-const instagramImages = ["/images/lotus-cheesecake.jpg", "/images/classic-bundle.jpg", "/images/kinder-bueno.jpg"];
+const instagramImages = ["/images/instagram-1.jpg", "/images/instagram-2.jpg", "/images/instagram-3.jpg"];
 
 export const metadata: Metadata = { title: "Espresso Shots & Cake-in-a-Can | LÄYRD" };
 
 export default function Home() {
-  // Same order as the Figma design: Oreo, Single Espresso, Strawberry Matcha
-  const featured = [3, 2, 1].map((id) => products.find((p) => p.productID === id)!).filter(Boolean);
 
   return (
     <>
@@ -44,12 +41,12 @@ export default function Home() {
         {/* Hero */}
         <section className="relative w-full h-[520px] md:h-[637px] overflow-hidden">
           <Image
-            src="/images/fruit-salad.jpg"
+            src="/images/hero-cakes.jpg"
             alt=""
             fill
             priority
             sizes="100vw"
-            className="object-cover object-[center_70%]"
+            className="object-cover object-[center_45%]"
           />
           <div className="absolute inset-0 bg-black/45" />
           <div className="relative z-10 h-full flex flex-col items-center justify-center md:justify-start md:pt-[86px] px-5 text-center text-white">
@@ -86,29 +83,7 @@ export default function Home() {
               </Link>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-10 lg:gap-[84px] mt-8 md:mt-[45px]">
-              {featured.map((product) => (
-                <div key={product.productID} className="max-w-[350px] w-full mx-auto">
-                  <Link href={`/products/${product.productID}`} className="relative block aspect-square overflow-hidden">
-                    <Image
-                      src={product.imageUrl}
-                      alt={product.name}
-                      fill
-                      sizes="(max-width: 640px) 100vw, 350px"
-                      className="object-cover hover:scale-105 transition-transform duration-500"
-                    />
-                  </Link>
-                  <h3 className="font-serif italic font-semibold text-xl tracking-[-0.02em] mt-6">{product.name}</h3>
-                  <p className="font-serif text-base leading-[1.4] mt-1 min-h-[45px]">{product.description}</p>
-                  <Link
-                    href={`/products/${product.productID}`}
-                    className="mt-6 h-11 md:h-10 bg-black text-cream btn-label text-lg md:text-xl flex items-center justify-center hover:bg-choco transition-colors"
-                  >
-                    Order now
-                  </Link>
-                </div>
-              ))}
-            </div>
+            <FeaturedProducts />
           </div>
         </section>
 
@@ -137,8 +112,8 @@ export default function Home() {
             </div>
             <div className="relative w-full max-w-[427px] aspect-[427/467] overflow-hidden">
               <Image
-                src="/images/fruit-salad.jpg"
-                alt="Fruit salad cake-in-a-can"
+                src="/images/gift-stack.jpg"
+                alt="LÄYRD cakes stacked as a gift"
                 fill
                 sizes="(max-width: 1024px) 100vw, 427px"
                 className="object-cover"
@@ -176,7 +151,6 @@ export default function Home() {
       </main>
 
       <Footer />
-      <LiveChatButton />
     </>
   );
 }

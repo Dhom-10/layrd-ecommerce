@@ -22,15 +22,20 @@ Open http://localhost:3000.
 | `/cart` | Shopping cart (empty state included) |
 | `/checkout` | Checkout (delivery or pickup) |
 | `/order-confirmation` | Receipt |
-| `/login`, `/signup`, `/account` | Customer accounts + order history |
+| `/login`, `/signup`, `/account` | Customer accounts, order history, change password |
+| `/forgot-password`, `/reset-password` | Password reset by e-mail |
+| `/track` | Live order / delivery tracking |
 | `/about`, `/event-ordering`, `/privacy`, `/contact` | Info pages |
 
 ### Admin (`/admin`)
-Dashboard, Products, Bundles, Orders, Customers, Promotions (coupons + events), Analytics, Settings.
-Hiding a product or changing stock updates the store; coupons created here work at checkout.
+Dashboard, Products (+ full **Edit Product** page with photo upload, per-size prices, allergens, visibility),
+Bundles, **Upcoming Releases** (`/admin/releases`, drop calendar), Orders, Customers, Promotions (coupons + events),
+Analytics, Settings (tax rate, delivery fee and free-delivery threshold used by checkout).
+Everything is saved in Supabase.
 
 ### Wholesale (`/wholesale`)
-Partner login, dashboard (tier pricing, bulk quotes, recurring order), catalog, order history, settings.
+Partner login, dashboard (tier pricing, bulk quotes, recurring order), catalog, order history, account settings
+(business profile, notifications, delivery addresses + schedule, payment preference, password).
 
 ## Backend: Supabase + Stripe
 
@@ -50,7 +55,18 @@ Copy `.env.example` to `.env.local` and fill in:
 | `SUPABASE_SECRET_KEY` | Supabase → Project Settings → API Keys → secret key | **Yes** |
 | `STRIPE_SECRET_KEY` | Stripe (Test mode) → Developers → API keys → `sk_test_...` | **Yes** |
 
+| `DOORDASH_DEVELOPER_ID`, `DOORDASH_KEY_ID`, `DOORDASH_SIGNING_SECRET` | DoorDash Developer Portal → Credentials (Sandbox) | **Yes** (signing secret) |
+| `RESEND_API_KEY` (+ optional `EMAIL_FROM`) | resend.com → API Keys — order confirmation e-mails | **Yes** |
+
 The Supabase URL and publishable key are public and already built in. Add the same variables in Vercel → Settings → Environment Variables when you deploy.
+
+**Password reset e-mails** come from Supabase Auth. In Supabase → Authentication → URL Configuration, set the Site URL to
+your live site and add `http://localhost:3000/reset-password` and `https://<your-site>/reset-password` to Redirect URLs.
+
+**Delivery (DoorDash Drive):** after a delivery order is paid, the server books a Dasher (`lib/doordash.ts`) and customers
+follow it on `/track`. Without DoorDash keys a built-in simulation walks through the same statuses, so the demo always works.
+Use the DoorDash Delivery Simulator to move sandbox deliveries along. Note: DoorDash sandbox needs Canada enabled by their support
+to accept Canadian addresses.
 
 Test card: `4242 4242 4242 4242`, any future date, any CVC.
 

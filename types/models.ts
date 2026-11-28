@@ -16,6 +16,16 @@ export interface Product {
   /** Options shown on the product page (e.g. Small / Medium / Large). */
   options?: { label: string; values: string[] };
   featured?: boolean;
+  /** Price per size, keyed by upper-case size name (e.g. SMALL). Falls back to price. */
+  sizePrices?: Record<string, number>;
+  compareAtPrice?: number;
+  lowStockAlert?: number;
+  limitedUntil?: string;
+  allergens?: string[];
+  shelfLife?: string;
+  sweetness?: number;
+  gallery?: string[];
+  tags?: string[];
 }
 
 export interface User {
