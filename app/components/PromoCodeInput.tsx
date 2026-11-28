@@ -8,31 +8,34 @@ export default function PromoCodeInput() {
   const [code, setCode] = useState("");
   const [error, setError] = useState("");
 
+  function apply() {
+    if (!code.trim()) return;
+    const err = applyPromo(code);
+    setError(err ?? "");
+    if (!err) setCode("");
+  }
+
   return (
     <div>
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (!code.trim()) return;
-          if (applyPromo(code)) {
-            setError("");
-            setCode("");
-          } else {
-            setError("That code isn't valid.");
-          }
-        }}
-        className="h-[31px] border border-cookie flex items-center px-4"
-      >
+      {/* Not a <form>: this sits inside the checkout form, and forms can't be nested */}
+      <div className="h-[31px] border border-cookie flex items-center px-4">
         <input
           value={code}
           onChange={(e) => setCode(e.target.value)}
           placeholder="Promo Code"
+          aria-label="Promo code"
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              apply();
+            }
+          }}
           className="flex-1 bg-transparent outline-none font-serif italic text-sm placeholder:text-cookie/70"
         />
-        <button type="submit" className="btn-label text-xs text-choco">
+        <button type="button" onClick={apply} className="btn-label text-xs text-choco">
           Apply
         </button>
-      </form>
+      </div>
       {error && <p className="text-xs text-red-700 mt-1 font-serif">{error}</p>}
       {promoCode && !error && (
         <p className="text-xs text-choco mt-1 font-serif">Code {promoCode} applied.</p>

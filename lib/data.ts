@@ -158,12 +158,6 @@ export function getProduct(id: number): Product | undefined {
   return products.find((p) => p.productID === id);
 }
 
-/** Promo codes accepted at cart/checkout (percentage off subtotal). */
-export const promoCodes: Record<string, number> = {
-  LAYRD10: 0.1,
-  WELCOME: 0.15,
-};
-
 export const SHIPPING_FEE = 1.99;
 export const TAX_RATE = 0.05;
 
@@ -178,25 +172,27 @@ export const customers: Customer[] = [
     address: "123 Main St",
     loyaltypoints: 100,
   },
-];
-
-export function login(email: string, passwords: string): Customer | null {
-  return customers.find((item) => item.email === email && item.passwords === passwords) ?? null;
-}
-
-export function register(name: string, email: string, passwords: string): Customer | null {
-  if (customers.some((c) => c.email.toLowerCase() === email.toLowerCase())) return null;
-  const nextId = customers.length + 1;
-  const customer: Customer = {
-    userID: nextId,
-    customerId: 1000 + nextId,
-    name,
-    email,
-    passwords,
-    phone: "",
-    address: "",
+  {
+    userID: 2,
+    customerId: 1002,
+    name: "LÄYRD Admin",
+    email: "admin@layrd.ca",
+    passwords: "admin123",
+    phone: "403-555-0100",
+    address: "123 St. NE, Calgary, AB",
     loyaltypoints: 0,
-  };
-  customers.push(customer);
-  return customer;
-}
+    role: "admin",
+  },
+  {
+    userID: 3,
+    customerId: 1003,
+    name: "Adam Ghanem",
+    company: "Café Aroma",
+    email: "cafe.aroma@coffee.com",
+    passwords: "wholesale123",
+    phone: "403-555-0199",
+    address: "17 Ave SW, Calgary, AB",
+    loyaltypoints: 0,
+    role: "wholesale",
+  },
+];

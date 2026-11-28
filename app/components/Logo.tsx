@@ -2,9 +2,9 @@ import Link from "next/link";
 
 /**
  * LÄYRD logo (spiral mark + wordmark).
- * NOTE: placeholder built in code because the Figma asset export was blocked.
+ * NOTE: built in code because the Figma asset export was blocked.
  * To use the exact brand file, export the logo from Figma as SVG into /public/brand/
- * and swap the <SpiralMark /> + text for an <img>.
+ * and swap <SpiralMark /> + the text for an <img>.
  */
 export function SpiralMark({ className = "", color = "currentColor" }: { className?: string; color?: string }) {
   return (
@@ -24,26 +24,28 @@ export default function Logo({
   variant = "horizontal",
   inverted = false,
   className = "",
+  href = "/home",
 }: {
   variant?: "horizontal" | "stacked";
   inverted?: boolean;
   className?: string;
+  href?: string;
 }) {
   const color = inverted ? "text-white" : "text-black";
 
   if (variant === "stacked") {
     return (
-      <Link href="/home" className={`flex flex-col items-center ${color} ${className}`} aria-label="LÄYRD home">
-        <SpiralMark className="w-24 h-24" />
-        <span className="font-montserrat text-5xl tracking-[0.12em] mt-2">LÄYRD</span>
+      <Link href={href} className={`flex flex-col items-center ${color} ${className}`} aria-label="LÄYRD home">
+        <SpiralMark className="w-16 h-16 md:w-24 md:h-24" />
+        <span className="font-montserrat text-3xl md:text-5xl tracking-[0.12em] mt-2">LÄYRD</span>
       </Link>
     );
   }
 
   return (
-    <Link href="/home" className={`flex items-center gap-4 ${color} ${className}`} aria-label="LÄYRD home">
-      <SpiralMark className="w-[72px] h-[72px]" />
-      <span className="font-montserrat text-[56px] leading-none tracking-[0.08em]">LÄYRD</span>
+    <Link href={href} className={`flex items-center gap-2 md:gap-4 ${color} ${className}`} aria-label="LÄYRD home">
+      <SpiralMark className="w-9 h-9 md:w-[72px] md:h-[72px]" />
+      <span className="font-montserrat text-[28px] md:text-[56px] leading-none tracking-[0.08em]">LÄYRD</span>
     </Link>
   );
 }

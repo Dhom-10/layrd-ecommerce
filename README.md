@@ -13,14 +13,37 @@ Open http://localhost:3000.
 
 ## Pages
 
+### Store
 | Route | Page |
 | --- | --- |
 | `/home` | Main page |
-| `/products` | Catalog with filters and sorting |
+| `/products` | Catalog with filters, sorting and search (`?q=`) |
 | `/products/[id]` | Product details |
 | `/cart` | Shopping cart (empty state included) |
-| `/checkout` | Checkout |
+| `/checkout` | Checkout (delivery or pickup) |
 | `/order-confirmation` | Receipt |
-| `/login`, `/signup` | Customer accounts |
+| `/login`, `/signup`, `/account` | Customer accounts + order history |
+| `/about`, `/event-ordering`, `/privacy`, `/contact` | Info pages |
 
-Demo login: `jordan@example.com` / `password123`. Promo codes: `LAYRD10`, `WELCOME`.
+### Admin (`/admin`)
+Dashboard, Products, Bundles, Orders, Customers, Promotions (coupons + events), Analytics, Settings.
+Hiding a product or changing stock updates the store; coupons created here work at checkout.
+
+### Wholesale (`/wholesale`)
+Partner login, dashboard (tier pricing, bulk quotes, recurring order), catalog, order history, settings.
+
+## Demo accounts
+
+| Role | Email | Password |
+| --- | --- | --- |
+| Customer | `jordan@example.com` | `password123` |
+| Admin | `admin@layrd.ca` | `admin123` |
+| Wholesale | `cafe.aroma@coffee.com` | `wholesale123` |
+
+Promo codes: `LAYRD10`, `WELCOME`.
+
+## Important: no backend yet
+
+Accounts, carts, orders and admin changes are saved in the browser (`localStorage`) so the whole
+site can be demoed. Before going live, connect a real backend/database, real authentication
+(passwords are stored in plain text in the demo) and a payment provider (checkout is a mock).

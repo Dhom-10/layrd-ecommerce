@@ -1,4 +1,7 @@
+import type { Metadata } from "next";
 import InfoPage from "@/app/components/InfoPage";
+
+export const metadata: Metadata = { title: "Contact Us | LÄYRD" };
 
 export default function ContactPage() {
   return (

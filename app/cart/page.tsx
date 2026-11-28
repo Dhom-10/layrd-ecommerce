@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { PiArrowLeft, PiArrowRight, PiMinus, PiPlus, PiTrash } from "react-icons/pi";
 import { useCart } from "@/context/CartContext";
@@ -19,12 +20,12 @@ export default function CartPage() {
       <>
         <Header />
         <PageBanner />
-        <main className="flex-1 flex flex-col items-center pt-[96px] pb-[200px] text-center">
-          <h1 className="font-sans font-bold text-5xl tracking-[0.1em] text-ink">Cart Empty</h1>
+        <main className="flex-1 flex flex-col items-center pt-16 md:pt-[96px] pb-24 md:pb-[200px] px-5 text-center">
+          <h1 className="font-sans font-bold text-4xl md:text-5xl tracking-[0.1em] text-ink">Cart Empty</h1>
           <p className="font-serif text-sm mt-14">Your cart is empty. Find something sweet to add!</p>
           <Link
             href="/products"
-            className="mt-[150px] w-[370px] h-[57px] bg-cream-dark border border-black/20 font-montserrat text-xl tracking-[0.1em] flex items-center justify-center hover:bg-black hover:text-cream transition-colors"
+            className="mt-16 md:mt-[150px] w-full max-w-[370px] h-[57px] bg-cream-dark border border-black/20 font-montserrat text-xl tracking-[0.1em] flex items-center justify-center hover:bg-black hover:text-cream transition-colors"
           >
             Add New Item to Cart
           </Link>
@@ -44,10 +45,10 @@ export default function CartPage() {
       <Header />
       <PageBanner title="YOUR CART" />
 
-      <main className="flex-1 px-[113px] pt-[90px] pb-[140px] flex justify-between items-start">
+      <main className="flex-1 px-5 md:px-12 lg:px-[113px] pt-8 md:pt-[90px] pb-16 md:pb-[140px] flex flex-col lg:flex-row gap-10 justify-between items-start">
         {/* Line items */}
-        <section className="w-[742px]">
-          <div className="grid grid-cols-[1fr_200px_90px] title text-xl pb-3 border-b-[3px] border-choco">
+        <section className="w-full lg:w-[742px]">
+          <div className="hidden md:grid grid-cols-[1fr_200px_90px] title text-xl pb-3 border-b-[3px] border-choco">
             <span>Product</span>
             <span>Quantity</span>
             <span className="text-right">Total</span>
@@ -58,14 +59,14 @@ export default function CartPage() {
             return (
               <div
                 key={`${product.productID}-${variant ?? ""}`}
-                className="grid grid-cols-[1fr_200px_90px] items-center py-6 border-b-2 border-cookie/50 last:border-choco last:border-b-[3px]"
+                className="grid grid-cols-[1fr_auto] md:grid-cols-[1fr_200px_90px] gap-y-4 items-center py-5 md:py-6 border-b-2 border-cookie/50 last:border-choco last:border-b-[3px]"
               >
-                <div className="flex items-center gap-8">
-                  <Link href={`/products/${product.productID}`} className="w-[112px] h-[112px] overflow-hidden shrink-0">
-                    <img src={product.imageUrl} alt={product.name} className="w-full h-full object-cover" />
+                <div className="col-span-2 md:col-span-1 flex items-center gap-4 md:gap-8">
+                  <Link href={`/products/${product.productID}`} className="relative w-20 h-20 md:w-[112px] md:h-[112px] overflow-hidden shrink-0">
+                    <Image src={product.imageUrl} alt={product.name} fill sizes="112px" className="object-cover" />
                   </Link>
                   <div>
-                    <p className="heading-italic text-[28px]">{product.name}</p>
+                    <p className="heading-italic text-xl md:text-[28px]">{product.name}</p>
                     {variant && (
                       <p className="font-serif text-xs mt-2">
                         {variant} {product.options?.label === "Size" ? "Size" : "Sweetness"}
@@ -74,8 +75,8 @@ export default function CartPage() {
                   </div>
                 </div>
 
-                <div className="flex items-center gap-10">
-                  <div className="w-[128px] h-[55px] border border-cookie flex items-center justify-between px-5 font-serif text-xl">
+                <div className="flex items-center gap-6 md:gap-10">
+                  <div className="w-[120px] md:w-[128px] h-11 md:h-[55px] border border-cookie flex items-center justify-between px-5 font-serif text-xl">
                     <button onClick={() => decreaseQuantity(product.productID, variant)} aria-label="Decrease quantity">
                       <PiMinus className="text-base" />
                     </button>
@@ -98,16 +99,16 @@ export default function CartPage() {
             );
           })}
 
-          <Link href="/products" className="inline-flex items-center gap-4 mt-8 ml-3 title text-lg">
+          <Link href="/products" className="inline-flex items-center gap-4 mt-8 md:ml-3 title text-base md:text-lg">
             <PiArrowLeft /> Continue Shopping
           </Link>
         </section>
 
         {/* Order summary */}
-        <aside className="w-[331px] border-t-[5px] border-choco pt-6">
-          <h2 className="title text-2xl ml-1">Order Summary</h2>
+        <aside className="w-full lg:w-[331px] border-t-[5px] border-choco pt-6">
+          <h2 className="title text-xl md:text-2xl ml-1">Order Summary</h2>
 
-          <dl className="mt-12 space-y-3 font-serif text-sm">
+          <dl className="mt-8 md:mt-12 space-y-3 font-serif text-sm">
             <Row label="Subtotal" value={`$${subtotal.toFixed(2)}`} />
             {discount > 0 && <Row label="Discount" value={`-$${discount.toFixed(2)}`} />}
             <Row label="Shipping" value="Calculated at Checkout" />

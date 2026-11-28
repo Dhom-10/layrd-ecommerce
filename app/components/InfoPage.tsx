@@ -9,11 +9,11 @@ export default function InfoPage({ title, children }: { title: string; children:
     <>
       <Header />
       <PageBanner title={title} />
-      <main className="flex-1 px-[113px] py-[80px]">
+      <main className="flex-1 px-5 md:px-12 lg:px-[113px] py-12 md:py-[80px]">
         <div className="max-w-[760px] font-serif text-lg leading-[1.6] space-y-5">{children}</div>
         <Link
           href="/products"
-          className="mt-12 w-[350px] h-10 bg-black text-cream btn-label text-base flex items-center justify-center hover:bg-choco transition-colors"
+          className="mt-12 w-full max-w-[350px] h-11 md:h-10 bg-black text-cream btn-label text-base flex items-center justify-center hover:bg-choco transition-colors"
         >
           Explore our treats
         </Link>

@@ -4,10 +4,11 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { PiAt, PiKey, PiArrowRight, PiAppleLogo, PiGoogleLogo } from "react-icons/pi";
-import { register } from "@/lib/data";
+import { useAuth } from "@/context/AuthContext";
 
 export default function SignUpPage() {
   const router = useRouter();
+  const { register } = useAuth();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -20,23 +21,23 @@ export default function SignUpPage() {
     if (!/^\S+@\S+\.\S+$/.test(email)) return setError("Please enter a valid email.");
     if (password.length < 8) return setError("Password must be at least 8 characters.");
     if (password !== confirm) return setError("Passwords don't match.");
-    const customer = register(name.trim(), email.trim(), password);
-    if (!customer) return setError("An account with this email already exists.");
+    const result = register(name.trim(), email.trim(), password);
+    if (result.error) return setError(result.error);
     setError("");
     router.push("/home");
   }
 
   return (
-    <main className="min-h-screen bg-cream flex items-center justify-center p-8 font-montserrat">
-      <div className="flex gap-[52px] items-start">
+    <main className="min-h-screen bg-cream flex items-center justify-center p-4 md:p-8 font-montserrat">
+      <div className="flex gap-[52px] items-start w-full md:w-auto justify-center">
         {/* Form card */}
-        <div className="w-[382px] h-[618px] bg-cream rounded-xl shadow-[0_2px_6px_rgba(0,0,0,0.25)] border border-black/5 px-[52px] pt-12">
+        <div className="w-full max-w-[382px] min-h-[618px] pb-8 bg-cream rounded-xl shadow-[0_2px_6px_rgba(0,0,0,0.25)] border border-black/5 px-6 sm:px-[52px] pt-12">
           <div className="flex justify-end">
             <Link href="/login" className="text-lg">
               Log in
             </Link>
           </div>
-          <h1 className="text-[32px] mt-7 -ml-1">Create account</h1>
+          <h1 className="text-[28px] sm:text-[32px] mt-7 -ml-1">Create account</h1>
 
           <form onSubmit={handleSubmit} noValidate className="mt-3 space-y-4">
             <Input icon={<span className="font-bold text-sm">N:</span>} placeholder="Full name" value={name} onChange={setName} />
@@ -58,24 +59,24 @@ export default function SignUpPage() {
           </form>
 
           <div className="mt-2 space-y-2">
-            <button className="w-full h-10 bg-choco text-white rounded-lg text-xs flex items-center justify-center gap-2 hover:bg-black transition-colors">
+            <button type="button" onClick={() => setError("Sign up with Apple is coming soon. Please use your email for now.")} className="w-full h-10 bg-choco text-white rounded-lg text-xs flex items-center justify-center gap-2 hover:bg-black transition-colors">
               <PiAppleLogo className="text-base text-black" /> Sign Up with Apple
             </button>
-            <button className="w-full h-10 bg-choco text-white rounded-lg text-xs flex items-center justify-center gap-2 hover:bg-black transition-colors">
+            <button type="button" onClick={() => setError("Sign up with Google is coming soon. Please use your email for now.")} className="w-full h-10 bg-choco text-white rounded-lg text-xs flex items-center justify-center gap-2 hover:bg-black transition-colors">
               <PiGoogleLogo className="text-base" /> Sign Up with Google
             </button>
           </div>
 
           <p className="text-[11px] text-center mt-10">
             Ordering for a business?{" "}
-            <Link href="/signup?type=wholesale" className="text-choco">
+            <Link href="/wholesale/login" className="text-choco">
               Wholesale sign up
             </Link>
           </p>
         </div>
 
         {/* Brand panel */}
-        <div className="w-[383px] h-[618px] bg-choco rounded-xl shadow-[0_2px_6px_rgba(0,0,0,0.25)] pt-[95px] text-center">
+        <div className="hidden md:block w-[383px] h-[618px] bg-choco rounded-xl shadow-[0_2px_6px_rgba(0,0,0,0.25)] pt-[95px] text-center">
           <p className="text-white text-[54px] font-medium leading-none">LÄYRD</p>
           <p className="text-gold text-xl mt-6">Made for you</p>
         </div>

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { PiArrowUpRight } from "react-icons/pi";
 import { useCart } from "@/context/CartContext";
 import Header from "@/app/components/Header";
@@ -22,7 +23,7 @@ export default function OrderConfirmationPage() {
       <Header />
       <PageBanner title="RECEIPT" />
 
-      <main className="flex-1 flex flex-col items-center pt-[90px] pb-[110px]">
+      <main className="flex-1 flex flex-col items-center px-5 pt-12 md:pt-[90px] pb-16 md:pb-[110px]">
         {!order ? (
           <div className="text-center">
             <p className="heading-italic text-2xl">No recent order found.</p>
@@ -32,13 +33,13 @@ export default function OrderConfirmationPage() {
           </div>
         ) : (
           <>
-            <h1 className="font-sans font-bold text-5xl tracking-[0.1em] text-ink">ORDER CONFIRMED</h1>
+            <h1 className="font-sans font-bold text-3xl md:text-5xl tracking-[0.1em] text-ink text-center">ORDER CONFIRMED</h1>
             <p className="font-serif text-sm text-center max-w-[480px] mt-2">
               Thank you for your order{order.customerName ? `, ${order.customerName.split(" ")[0]}` : ""}. We are
               preparing your selections with care.
             </p>
 
-            <div className="mt-8 w-[530px] border-y border-choco grid grid-cols-2 font-montserrat text-sm text-center">
+            <div className="mt-8 w-full max-w-[530px] border-y border-choco grid grid-cols-2 font-montserrat text-sm text-center">
               <div className="py-4 border-r border-choco">
                 <p>ORDER NUMBER</p>
                 <p className="text-choco mt-2">{order.orderNumber}</p>
@@ -51,12 +52,12 @@ export default function OrderConfirmationPage() {
               </div>
             </div>
 
-            <section className="mt-6 w-[420px] border border-choco/60 border-t-[5px] border-t-choco rounded-sm p-6">
-              <h2 className="font-montserrat font-bold text-3xl text-ink">Order Summary</h2>
+            <section className="mt-6 w-full max-w-[420px] border border-choco/60 border-t-[5px] border-t-choco rounded-sm p-4 md:p-6">
+              <h2 className="font-montserrat font-bold text-2xl md:text-3xl text-ink">Order Summary</h2>
               <ul className="mt-4 border border-choco/60 divide-y divide-choco/20">
                 {order.items.map(({ product, quantity, variant }) => (
                   <li key={`${product.productID}-${variant ?? ""}`} className="flex gap-3 p-2 items-center">
-                    <img src={product.imageUrl} alt={product.name} className="w-[78px] h-[78px] object-cover rounded-xl" />
+                    <Image src={product.imageUrl} alt={product.name} width={78} height={78} className="w-16 h-16 md:w-[78px] md:h-[78px] object-cover rounded-xl" />
                     <div className="flex-1">
                       <p className="font-serif italic font-semibold text-base">{product.name}</p>
                       <p className="font-serif text-xs mt-1">{variant ? `${variant} ${product.options?.label}` : "Standard"}</p>
@@ -78,8 +79,8 @@ export default function OrderConfirmationPage() {
 
               <div className="mt-5 border-t border-choco/40 pt-3">
                 <div className="border border-choco/60 flex justify-between items-center px-1">
-                  <span className="font-sans font-semibold text-2xl tracking-[0.15em]">TOTAL</span>
-                  <span className="font-sans font-semibold text-3xl tracking-[0.1em]">${order.total.toFixed(2)}</span>
+                  <span className="font-sans font-semibold text-xl md:text-2xl tracking-[0.15em]">TOTAL</span>
+                  <span className="font-sans font-semibold text-2xl md:text-3xl tracking-[0.1em]">${order.total.toFixed(2)}</span>
                 </div>
               </div>
             </section>
@@ -89,14 +90,14 @@ export default function OrderConfirmationPage() {
                 href="https://www.doordash.com/"
                 target="_blank"
                 rel="noreferrer"
-                className="mt-5 w-[370px] h-[55px] bg-black text-white font-montserrat text-lg tracking-[0.1em] flex items-center justify-center gap-3 hover:bg-choco transition-colors"
+                className="mt-5 w-full max-w-[370px] h-[55px] bg-black text-white font-montserrat text-lg tracking-[0.1em] flex items-center justify-center gap-3 hover:bg-choco transition-colors"
               >
                 TRACK ON DOORDASH <PiArrowUpRight />
               </a>
             )}
             <Link
               href="/products"
-              className="mt-4 w-[370px] h-[55px] bg-cream-dark border border-black/20 font-montserrat text-lg tracking-[0.1em] flex items-center justify-center hover:bg-black hover:text-cream transition-colors"
+              className="mt-4 w-full max-w-[370px] h-[55px] bg-cream-dark border border-black/20 font-montserrat text-lg tracking-[0.1em] flex items-center justify-center hover:bg-black hover:text-cream transition-colors"
             >
               RETURN TO SHOP
             </Link>

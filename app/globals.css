@@ -67,3 +67,11 @@ body {
   letter-spacing: 0.15em;
   text-transform: uppercase;
 }
+
+/* Admin light mode: flips the dark dashboard while keeping photos natural */
+.admin-light {
+  filter: invert(1) hue-rotate(180deg);
+}
+.admin-light img {
+  filter: invert(1) hue-rotate(180deg);
+}

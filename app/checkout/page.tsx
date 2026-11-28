@@ -1,10 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { PiAppleLogo, PiArrowRight, PiCreditCard, PiMapPin, PiStorefront } from "react-icons/pi";
 import { useCart } from "@/context/CartContext";
+import { useAuth } from "@/context/AuthContext";
 import Header from "@/app/components/Header";
 import Footer from "@/app/components/footer";
 import PageBanner from "@/app/components/PageBanner";
@@ -37,6 +39,22 @@ export default function CheckoutPage() {
   const [payment, setPayment] = useState<Payment>("card");
   const [form, setForm] = useState(emptyForm);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const { user } = useAuth();
+
+  // Pre-fill details for signed-in customers
+  useEffect(() => {
+    /* eslint-disable react-hooks/set-state-in-effect -- fill once the saved user loads */
+    if (user) {
+      setForm((f) => ({
+        ...f,
+        email: f.email || user.email,
+        phone: f.phone || user.phone,
+        fullName: f.fullName || user.name,
+        street: f.street || user.address,
+      }));
+    }
+    /* eslint-enable react-hooks/set-state-in-effect */
+  }, [user]);
 
   const subtotal = getTotal();
   const discount = getDiscount();
@@ -109,18 +127,18 @@ export default function CheckoutPage() {
       <Header />
       <PageBanner parent={{ label: "YOUR CART", href: "/cart" }} title="CHECKOUT" />
 
-      <form onSubmit={placeOrder} noValidate className="flex-1 px-[107px] pt-[70px] pb-[150px] flex justify-between items-start">
-        <div className="w-[760px]">
+      <form onSubmit={placeOrder} noValidate className="flex-1 px-5 md:px-12 lg:px-[107px] pt-8 md:pt-[70px] pb-16 md:pb-[150px] flex flex-col lg:flex-row gap-10 justify-between items-start">
+        <div className="w-full lg:w-[760px]">
           {/* Customer information */}
           <SectionTitle>Customer Information</SectionTitle>
-          <div className="grid grid-cols-2 gap-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
             <Field label="Email Address" placeholder="janedoe@email.com" value={form.email} onChange={set("email")} error={errors.email} type="email" />
             <Field label="Phone Number" placeholder="+1 (123) 456-7890" value={form.phone} onChange={set("phone")} error={errors.phone} type="tel" />
           </div>
 
           {/* Delivery method */}
           <SectionTitle className="mt-12">Delivery Method</SectionTitle>
-          <div className="flex justify-center gap-[70px]">
+          <div className="grid grid-cols-2 gap-3 sm:flex sm:justify-center sm:gap-[70px]">
             <MethodCard active={delivery === "delivery"} onClick={() => setDelivery("delivery")}>
               <PiMapPin className="text-2xl" />
               <span className="btn-label text-sm mt-3">Ship to address</span>
@@ -137,14 +155,14 @@ export default function CheckoutPage() {
 
           {/* Delivery information */}
           <SectionTitle className="mt-12">{delivery === "delivery" ? "Delivery Information" : "Pickup Information"}</SectionTitle>
-          <div className="grid grid-cols-2 gap-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
             <Field label="Full Name" placeholder="Jane Doe" value={form.fullName} onChange={set("fullName")} error={errors.fullName} />
             {delivery === "delivery" && (
               <Field label="Street Address" placeholder="456, Example Ave, SE" value={form.street} onChange={set("street")} error={errors.street} />
             )}
           </div>
           {delivery === "delivery" && (
-            <div className="grid grid-cols-3 gap-10 mt-6">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 sm:gap-10 mt-6">
               <Field label="City" placeholder="Calgary" value={form.city} onChange={set("city")} error={errors.city} />
               <Field label="Province" placeholder="AB" value={form.province} onChange={set("province")} error={errors.province} />
               <Field label="Zip Code" placeholder="T3K 2H5" value={form.zip} onChange={set("zip")} error={errors.zip} />
@@ -159,7 +177,7 @@ export default function CheckoutPage() {
               onClick={() => setPayment("card")}
             >
               <div className="flex justify-between items-center">
-                <span className="flex items-center gap-4 btn-label text-base">
+                <span className="flex items-center gap-3 md:gap-4 btn-label text-sm md:text-base">
                   <PiCreditCard className="text-2xl" /> Credit/ Debit Card
                 </span>
                 <span className="flex gap-3">
@@ -173,7 +191,7 @@ export default function CheckoutPage() {
                 </span>
               </div>
               {payment === "card" && (
-                <div className="grid grid-cols-[1.5fr_1fr_0.75fr] gap-3 mt-6">
+                <div className="grid grid-cols-2 sm:grid-cols-[1.5fr_1fr_0.75fr] gap-3 mt-6 [&>*:first-child]:col-span-2 sm:[&>*:first-child]:col-span-1">
                   <Field label="Card Number" placeholder="0000 0000 0000" value={form.cardNumber} onChange={set("cardNumber")} error={errors.cardNumber} inputMode="numeric" />
                   <Field label="Expiration" placeholder="MM/YY" value={form.expiry} onChange={set("expiry")} error={errors.expiry} />
                   <Field label="Security Code" placeholder="CVV" value={form.cvv} onChange={set("cvv")} error={errors.cvv} inputMode="numeric" />
@@ -187,12 +205,12 @@ export default function CheckoutPage() {
         </div>
 
         {/* Order summary */}
-        <aside className="w-[380px] border border-black/40 border-t-[5px] border-t-choco px-6 pt-6 pb-8 mt-[60px]">
+        <aside className="w-full lg:w-[380px] lg:sticky lg:top-6 border border-black/40 border-t-[5px] border-t-choco px-5 md:px-6 pt-6 pb-8 lg:mt-[60px]">
           <h2 className="title text-2xl">Order Summary</h2>
           <ul className="mt-6 space-y-5">
             {items.map(({ product, quantity, variant }) => (
               <li key={`${product.productID}-${variant ?? ""}`} className="flex gap-4 items-center">
-                <img src={product.imageUrl} alt={product.name} className="w-[60px] h-[60px] object-cover rounded-lg" />
+                <Image src={product.imageUrl} alt={product.name} width={60} height={60} className="w-[60px] h-[60px] object-cover rounded-lg" />
                 <div className="flex-1">
                   <p className="font-serif italic font-semibold text-sm">{product.name}</p>
                   <p className="font-serif text-[11px]">
@@ -238,7 +256,7 @@ export default function CheckoutPage() {
 }
 
 function SectionTitle({ children, className = "" }: { children: React.ReactNode; className?: string }) {
-  return <h2 className={`title text-2xl border-b-[3px] border-choco pb-2 mb-5 ${className}`}>{children}</h2>;
+  return <h2 className={`title text-lg md:text-2xl border-b-[3px] border-choco pb-2 mb-5 ${className}`}>{children}</h2>;
 }
 
 function Field({
@@ -265,7 +283,8 @@ function MethodCard({ active, onClick, children }: { active: boolean; onClick: (
     <button
       type="button"
       onClick={onClick}
-      className={`w-[290px] h-[133px] border flex flex-col items-center justify-center transition-colors ${
+      aria-pressed={active}
+      className={`w-full sm:w-[290px] h-[133px] px-2 text-center border flex flex-col items-center justify-center transition-colors ${
         active ? "border-black border-2 bg-cream-dark" : "border-black/60"
       }`}
     >
@@ -289,7 +308,8 @@ function WalletOption({
     <button
       type="button"
       onClick={onClick}
-      className={`w-full h-[63px] border flex items-center justify-between px-6 ${
+      aria-pressed={active}
+      className={`w-full h-[63px] border flex items-center justify-between px-4 md:px-6 ${
         active ? "border-black border-2 bg-cream-dark" : "border-black/60"
       }`}
     >
