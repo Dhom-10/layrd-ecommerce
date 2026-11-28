@@ -4,7 +4,6 @@ import Image from "next/image";
 import { PiJar, PiCherries, PiCoffeeBean, PiInstagramLogo } from "react-icons/pi";
 import Header from "@/app/components/Header";
 import Footer from "@/app/components/footer";
-import LiveChatButton from "@/app/components/LiveChatButton";
 import { products } from "@/lib/data";
 
 const brandValues = [
@@ -176,7 +175,6 @@ export default function Home() {
       </main>
 
       <Footer />
-      <LiveChatButton />
     </>
   );
 }

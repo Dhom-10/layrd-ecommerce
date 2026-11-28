@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { PiChatCircle, PiX } from "react-icons/pi";
 
-export default function LiveChatButton() {
   const [open, setOpen] = useState(false);
 
   return (
