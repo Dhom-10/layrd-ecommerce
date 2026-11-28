@@ -9,11 +9,13 @@ import Header from "@/app/components/Header";
 import Footer from "@/app/components/footer";
 import PageBanner from "@/app/components/PageBanner";
 import PromoCodeInput from "@/app/components/PromoCodeInput";
-import { TAX_RATE } from "@/lib/data";
+import { unitPrice } from "@/lib/pricing";
+import { useStoreSettings } from "@/lib/useStoreSettings";
 
 export default function CartPage() {
   const router = useRouter();
   const { items, getTotal, getDiscount, removeItem, increaseQuantity, decreaseQuantity } = useCart();
+  const settings = useStoreSettings();
 
   if (items.length === 0) {
     return (
@@ -37,7 +39,7 @@ export default function CartPage() {
 
   const subtotal = getTotal();
   const discount = getDiscount();
-  const tax = (subtotal - discount) * TAX_RATE;
+  const tax = (subtotal - discount) * settings.tax_rate;
   const total = subtotal - discount + tax;
 
   return (
@@ -94,7 +96,7 @@ export default function CartPage() {
                   </button>
                 </div>
 
-                <span className="heading-italic text-2xl text-right">${(product.price * quantity).toFixed(2)}</span>
+                <span className="heading-italic text-2xl text-right">${(unitPrice(product, variant) * quantity).toFixed(2)}</span>
               </div>
             );
           })}

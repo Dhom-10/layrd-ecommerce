@@ -18,6 +18,14 @@ export interface ProductRow {
   added_order: number;
   stock: number;
   active: boolean;
+  size_prices?: Record<string, number | string> | null;
+  compare_at_price?: number | string | null;
+  low_stock_alert?: number;
+  featured?: boolean;
+  limited_until?: string | null;
+  allergens?: string[];
+  shelf_life?: string;
+  sweetness?: number;
 }
 
 const title = (s: string) => s.charAt(0).toUpperCase() + s.slice(1).toLowerCase();
@@ -43,6 +51,16 @@ export function rowToProduct(r: ProductRow): Product & { stock: number; visible:
         : undefined,
     stock: r.stock,
     visible: r.active,
+    featured: r.featured ?? false,
+    sizePrices: r.size_prices
+      ? Object.fromEntries(Object.entries(r.size_prices).map(([k, v]) => [k.toUpperCase(), Number(v)]))
+      : undefined,
+    compareAtPrice: r.compare_at_price != null ? Number(r.compare_at_price) : undefined,
+    lowStockAlert: r.low_stock_alert ?? 20,
+    limitedUntil: r.limited_until ?? undefined,
+    allergens: r.allergens ?? [],
+    shelfLife: r.shelf_life ?? "Refrigeration required",
+    sweetness: r.sweetness ?? 3,
     wholesalePrice: Number(r.wholesale_price ?? 0),
     wholesaleMinQty: r.wholesale_min_qty ?? 12,
   };

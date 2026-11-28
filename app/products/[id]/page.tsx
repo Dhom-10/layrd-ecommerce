@@ -7,6 +7,7 @@ import Image from "next/image";
 import { PiArchive, PiInfo, PiMinus, PiPlus, PiCheck } from "react-icons/pi";
 import { useStoreProducts } from "@/lib/useStoreProducts";
 import { useCart } from "@/context/CartContext";
+import { defaultVariant, unitPrice } from "@/lib/pricing";
 import Header from "@/app/components/Header";
 import Footer from "@/app/components/footer";
 import PageBanner from "@/app/components/PageBanner";
@@ -19,7 +20,7 @@ export default function ProductDetailsPage() {
   const { addItem } = useCart();
 
   const [chosenVariant, setVariant] = useState<string | undefined>();
-  const variant = chosenVariant ?? product?.options?.values[0];
+  const variant = chosenVariant ?? (product ? defaultVariant(product) : undefined);
   const [quantity, setQuantity] = useState(1);
   const [added, setAdded] = useState(false);
 
@@ -71,7 +72,7 @@ export default function ProductDetailsPage() {
           <div className="flex-1 w-full max-w-[573px] mx-auto lg:mx-0 lg:max-w-[543px]">
             <div className="flex justify-between items-end border-b-[3px] border-choco pb-1">
               <h2 className="title text-xl md:text-[28px]">{product.name}</h2>
-              <span className="heading-italic text-2xl md:text-[32px] text-choco shrink-0">${product.price.toFixed(2)}</span>
+              <span className="heading-italic text-2xl md:text-[32px] text-choco shrink-0">${unitPrice(product, variant).toFixed(2)}</span>
             </div>
 
             <p className="font-serif text-base leading-[1.4] mt-6 md:mt-8 max-w-[480px]">
@@ -140,11 +141,14 @@ export default function ProductDetailsPage() {
         <ul className="lg:ml-[644px] mt-8 md:mt-12 space-y-5 md:space-y-6 font-serif text-[13px]">
           <li className="flex items-center gap-6">
             <PiArchive className="text-xl shrink-0" />
-            Shelf-stable for 6 months. Keep refrigerated. Best enjoyed at room temperature.
+            {product.shelfLife ?? "Keep refrigerated"}. Best enjoyed at room temperature.
           </li>
           <li className="flex items-center gap-6">
             <PiInfo className="text-xl shrink-0" />
-            Contains: Wheat, Milk, Eggs. Produced in a facility that also processes nuts.
+            {product.allergens && product.allergens.length > 0
+              ? `Contains: ${product.allergens.join(", ")}. `
+              : ""}
+            Produced in a facility that also processes nuts.
           </li>
         </ul>
       </main>
