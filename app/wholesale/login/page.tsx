@@ -36,7 +36,7 @@ export default function WholesaleLoginPage() {
         >
           <div className="flex justify-between items-start">
             <span className="text-sm mt-6">LÄYRD</span>
-            <SpiralMark className="w-10 h-10 mt-3" />
+            <SpiralMark tone="black" className="w-10 h-10 mt-3" />
             <Link href="/login" className="text-xs">
               Customer log in
             </Link>

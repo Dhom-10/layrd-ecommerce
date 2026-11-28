@@ -1,23 +1,15 @@
+/* eslint-disable @next/next/no-img-element -- brand SVGs are tiny and must keep their exact vector shapes */
 import Link from "next/link";
 
 /**
- * LÄYRD logo (spiral mark + wordmark).
- * NOTE: built in code because the Figma asset export was blocked.
- * To use the exact brand file, export the logo from Figma as SVG into /public/brand/
- * and swap <SpiralMark /> + the text for an <img>.
+ * Official LÄYRD logo files from the brand folder (public/brand/*.svg).
+ * - horizontal: icon + wordmark side by side (header)
+ * - stacked: icon above wordmark (footer, admin sidebar)
  */
-export function SpiralMark({ className = "", color = "currentColor" }: { className?: string; color?: string }) {
-  return (
-    <svg viewBox="0 0 100 100" className={className} aria-hidden="true" fill="none">
-      <circle cx="50" cy="50" r="46" stroke={color} strokeWidth="6" />
-      <path
-        d="M50 50c0-5 6-7 9-3 4 5-1 12-8 12-9 0-14-9-11-17 4-10 17-13 25-6 10 8 8 25-4 31-14 7-31-1-34-16-3-16 9-31 26-32"
-        stroke={color}
-        strokeWidth="6"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
+
+/** Just the spiral icon. Use tone="white" on dark backgrounds. */
+export function SpiralMark({ className = "", tone = "white" }: { className?: string; tone?: "white" | "black" | "brown" }) {
+  return <img src={`/brand/${tone}-icon.svg`} alt="" aria-hidden="true" className={`object-contain ${className}`} />;
 }
 
 export default function Logo({
@@ -31,21 +23,19 @@ export default function Logo({
   className?: string;
   href?: string;
 }) {
-  const color = inverted ? "text-white" : "text-black";
+  const color = inverted ? "white" : "black";
 
   if (variant === "stacked") {
     return (
-      <Link href={href} className={`flex flex-col items-center ${color} ${className}`} aria-label="LÄYRD home">
-        <SpiralMark className="w-16 h-16 md:w-24 md:h-24" />
-        <span className="font-montserrat text-3xl md:text-5xl tracking-[0.12em] mt-2">LÄYRD</span>
+      <Link href={href} className={`block ${className}`} aria-label="LÄYRD home">
+        <img src={`/brand/${color}-primary.svg`} alt="LÄYRD" className="h-28 md:h-36 w-auto" />
       </Link>
     );
   }
 
   return (
-    <Link href={href} className={`flex items-center gap-2 md:gap-4 ${color} ${className}`} aria-label="LÄYRD home">
-      <SpiralMark className="w-9 h-9 md:w-[72px] md:h-[72px]" />
-      <span className="font-montserrat text-[28px] md:text-[56px] leading-none tracking-[0.08em]">LÄYRD</span>
+    <Link href={href} className={`block ${className}`} aria-label="LÄYRD home">
+      <img src={`/brand/${color}-horizontal.svg`} alt="LÄYRD" className="h-10 md:h-[87px] w-auto" />
     </Link>
   );
 }

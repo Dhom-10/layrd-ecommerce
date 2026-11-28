@@ -89,7 +89,8 @@ export default function SignUpPage() {
 
         {/* Brand panel */}
         <div className="hidden md:block w-[383px] h-[618px] bg-choco rounded-xl shadow-[0_2px_6px_rgba(0,0,0,0.25)] pt-[95px] text-center">
-          <p className="text-white text-[54px] font-medium leading-none">LÄYRD</p>
+          {/* eslint-disable-next-line @next/next/no-img-element -- brand SVG */}
+          <img src="/brand/white-primary.svg" alt="LÄYRD" className="h-40 w-auto mx-auto" />
           <p className="text-gold text-xl mt-6">Made for you</p>
         </div>
       </div>

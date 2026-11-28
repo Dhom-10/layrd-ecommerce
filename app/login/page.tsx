@@ -133,7 +133,8 @@ export default function LoginPage() {
 
         {/* Brand panel */}
         <div className="hidden md:block w-[379px] h-[678px] bg-choco rounded-xl shadow-[0_2px_6px_rgba(0,0,0,0.25)] relative px-6 pt-8">
-          <p className="text-center text-[48px] leading-none tracking-[0.08em] text-black font-light">LÄYRD</p>
+          {/* eslint-disable-next-line @next/next/no-img-element -- brand SVG */}
+          <img src="/brand/black-horizontal.svg" alt="LÄYRD" className="h-14 w-auto mx-auto" />
           <p className="text-center text-cream text-xl mt-6">layered desserts</p>
 
           <div className="mt-[220px] text-xl leading-[1.05]">
