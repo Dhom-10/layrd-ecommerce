@@ -1,4 +1,7 @@
+import type { Metadata } from "next";
 import InfoPage from "@/app/components/InfoPage";
+
+export const metadata: Metadata = { title: "Event Ordering | LÄYRD" };
 
 export default function EventOrderingPage() {
   return (

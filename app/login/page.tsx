@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { login } from "@/lib/data";
+import { useAuth } from "@/context/AuthContext";
 import { PiAt, PiLockSimple, PiEye, PiEyeSlash, PiFacebookLogo, PiInstagramLogo, PiArrowRight } from "react-icons/pi";
 
 export default function LoginPage() {
@@ -12,25 +12,30 @@ export default function LoginPage() {
   const [message, setMessage] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const router = useRouter();
+  const { login } = useAuth();
 
-  function handleSubmit(e: React.FormEvent) {
+  const [loading, setLoading] = useState(false);
+
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    const result = login(email, password);
-    if (result !== null) {
-      setMessage(`Welcome, ${result.name}`);
-      router.push("/home");
+    setLoading(true);
+    const { user, error } = await login(email, password);
+    setLoading(false);
+    if (user) {
+      setMessage(`Welcome, ${user.name}`);
+      router.push(user.role === "admin" ? "/admin" : user.role === "wholesale" ? "/wholesale" : "/home");
     } else {
-      setMessage("Invalid email or password");
+      setMessage(error ?? "Invalid email or password");
     }
   }
 
   return (
-    <main className="min-h-screen bg-cream flex items-center justify-center p-8 font-montserrat">
-      <div className="flex gap-[50px] items-start">
+    <main className="min-h-screen bg-cream flex items-center justify-center p-4 md:p-8 font-montserrat">
+      <div className="flex flex-col md:flex-row gap-6 md:gap-[50px] items-center md:items-start w-full md:w-auto">
         {/* Left column */}
-        <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-3 w-full max-w-[367px]">
           {/* Login card */}
-          <div className="w-[367px] h-[455px] bg-cream rounded-xl shadow-[0_2px_6px_rgba(0,0,0,0.25)] border border-black/5 px-10 pt-10">
+          <div className="w-full md:w-[367px] min-h-[455px] pb-8 bg-cream rounded-xl shadow-[0_2px_6px_rgba(0,0,0,0.25)] border border-black/5 px-10 pt-10">
             <div className="flex justify-between items-start">
               <h1 className="text-2xl text-black/80">Log in</h1>
               <Link href="/signup" className="text-xs border-t border-black pt-1 mt-1">
@@ -39,9 +44,9 @@ export default function LoginPage() {
             </div>
 
             <div className="flex gap-2 mt-12 text-xl">
-              <Link href="#" aria-label="Log in with Facebook">
+              <button type="button" onClick={() => setMessage("Facebook login is coming soon.")} aria-label="Log in with Facebook">
                 <PiFacebookLogo />
-              </Link>
+              </button>
               <Link href="https://instagram.com/l.a.y.r.d" aria-label="Instagram">
                 <PiInstagramLogo />
               </Link>
@@ -55,6 +60,8 @@ export default function LoginPage() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="E-mail address"
+                  aria-label="E-mail address"
+                  autoComplete="email"
                   required
                   className="bg-transparent flex-1 outline-none text-xs placeholder:text-white"
                 />
@@ -67,6 +74,8 @@ export default function LoginPage() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Password"
+                  aria-label="Password"
+                  autoComplete="current-password"
                   required
                   className="bg-transparent flex-1 outline-none text-xs placeholder:text-white"
                 />
@@ -88,6 +97,7 @@ export default function LoginPage() {
                 </p>
                 <button
                   type="submit"
+                  disabled={loading}
                   aria-label="Log in"
                   className="size-10 rounded-full bg-choco text-white flex items-center justify-center text-xl hover:bg-black transition-colors"
                 >
@@ -101,16 +111,20 @@ export default function LoginPage() {
             </form>
           </div>
 
+          <Link href="/home" className="md:hidden h-10 bg-black text-white rounded-lg flex items-center justify-center gap-2 text-sm">
+            Browse the shop <PiArrowRight />
+          </Link>
+
           {/* Wholesale card */}
-          <div className="w-[367px] h-[208px] bg-cream rounded-xl shadow-[0_2px_6px_rgba(0,0,0,0.25)] border border-black/5 px-6 pt-7">
+          <div className="w-full md:w-[367px] min-h-[208px] pb-6 bg-cream rounded-xl shadow-[0_2px_6px_rgba(0,0,0,0.25)] border border-black/5 px-6 pt-7">
             <h2 className="text-xl">WHOLESALE</h2>
             <p className="text-[10px] leading-[1.2] mt-4 max-w-[230px]">
               Our wholesale portal is designed for businesses that want premium layered desserts, delivered reliably and
               affordably.
             </p>
             <Link
-              href="/signup?type=wholesale"
-              className="mt-8 mx-auto block w-[274px] h-[39px] bg-choco text-white rounded-lg text-xs flex items-center justify-center hover:bg-black transition-colors"
+              href="/wholesale/login"
+              className="mt-8 mx-auto w-full max-w-[274px] h-[39px] bg-choco text-white rounded-lg text-xs flex items-center justify-center hover:bg-black transition-colors"
             >
               Apply for Wholesale
             </Link>
@@ -118,7 +132,7 @@ export default function LoginPage() {
         </div>
 
         {/* Brand panel */}
-        <div className="w-[379px] h-[678px] bg-choco rounded-xl shadow-[0_2px_6px_rgba(0,0,0,0.25)] relative px-6 pt-8">
+        <div className="hidden md:block w-[379px] h-[678px] bg-choco rounded-xl shadow-[0_2px_6px_rgba(0,0,0,0.25)] relative px-6 pt-8">
           <p className="text-center text-[48px] leading-none tracking-[0.08em] text-black font-light">LÄYRD</p>
           <p className="text-center text-cream text-xl mt-6">layered desserts</p>
 

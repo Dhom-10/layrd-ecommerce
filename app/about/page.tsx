@@ -1,4 +1,7 @@
+import type { Metadata } from "next";
 import InfoPage from "@/app/components/InfoPage";
+
+export const metadata: Metadata = { title: "The Läyrd Story | LÄYRD" };
 
 export default function AboutPage() {
   return (

@@ -24,6 +24,10 @@ export interface User {
   email: string;
   passwords: string;
   phone: string;
+  /** Defaults to "customer" when not set. */
+  role?: "customer" | "admin" | "wholesale";
+  /** Business name for wholesale partners. */
+  company?: string;
 }
 
 export interface Customer extends User {

@@ -1,8 +1,9 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { PiCaretDown, PiCheck } from "react-icons/pi";
-import { products } from "@/lib/data";
+import Link from "next/link";
+import { PiCaretDown, PiCheck, PiFunnel, PiX } from "react-icons/pi";
+import { useStoreProducts } from "@/lib/useStoreProducts";
 import ProductCard from "@/app/components/ProductCard";
 import { Category, FlavorProfile, Product, SizeOption } from "@/types/models";
 
@@ -27,7 +28,9 @@ function toggle<T>(list: T[], value: T): T[] {
   return list.includes(value) ? list.filter((v) => v !== value) : [...list, value];
 }
 
-export default function Catalog({ initialCategory }: { initialCategory?: string }) {
+export default function Catalog({ initialCategory, query = "" }: { initialCategory?: string; query?: string }) {
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const { products } = useStoreProducts();
   const [selectedCategories, setSelectedCategories] = useState<Category[]>(
     categories.includes(initialCategory as Category) ? [initialCategory as Category] : []
   );
@@ -41,7 +44,9 @@ export default function Catalog({ initialCategory }: { initialCategory?: string 
   const [sortOpen, setSortOpen] = useState(false);
 
   const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
     const result = products.filter((p: Product) => {
+      if (q && !`${p.name} ${p.description} ${p.category} ${p.flavors.join(" ")}`.toLowerCase().includes(q)) return false;
       if (selectedCategories.length && !selectedCategories.includes(p.category)) return false;
       if (selectedPrices.length) {
         const match = priceRanges.some((r) => selectedPrices.includes(r.label) && r.test(p.price));
@@ -66,7 +71,7 @@ export default function Catalog({ initialCategory }: { initialCategory?: string 
       default:
         return [...result].sort((a, b) => b.productID - a.productID);
     }
-  }, [selectedCategories, selectedPrices, useCustomPrice, minPrice, maxPrice, selectedSizes, selectedFlavors, sort]);
+  }, [products, query, selectedCategories, selectedPrices, useCustomPrice, minPrice, maxPrice, selectedSizes, selectedFlavors, sort]);
 
   // Rows of 3 with a divider line under each row (as in Figma)
   const rows: Product[][] = [];
@@ -75,13 +80,14 @@ export default function Catalog({ initialCategory }: { initialCategory?: string 
   return (
     <main className="flex-1">
       {/* Title bar */}
-      <section className="bg-black text-cream h-[147px] flex items-center">
-        <div className="w-full px-[113px] flex justify-between items-center">
-          <h1 className="title text-4xl">OUR TREATS</h1>
+      <section className="bg-black text-cream min-h-[90px] md:h-[147px] flex items-center py-5 md:py-0">
+        <div className="w-full px-5 md:px-12 lg:px-[113px] flex flex-wrap gap-3 justify-between items-center">
+          <h1 className="title text-xl md:text-4xl">{query ? `RESULTS FOR “${query}”` : "OUR TREATS"}</h1>
           <div className="relative">
             <button
               onClick={() => setSortOpen((o) => !o)}
-              className="flex items-center gap-8 font-serif italic text-lg"
+              className="flex items-center gap-3 md:gap-8 font-serif italic text-base md:text-lg"
+              aria-expanded={sortOpen}
             >
               <span>
                 <span className="font-semibold">Sort by:</span> {sortLabels[sort]}
@@ -111,10 +117,27 @@ export default function Catalog({ initialCategory }: { initialCategory?: string 
         </div>
       </section>
 
-      <div className="px-[110px] py-[76px] flex justify-between">
-        {/* Filters */}
-        <aside className="w-[260px] shrink-0">
-          <h2 className="font-sans font-semibold text-[32px] tracking-[0.15em] uppercase">Filters</h2>
+      <div className="px-5 md:px-12 lg:px-[110px] py-8 md:py-[76px] flex flex-col lg:flex-row gap-8 justify-between">
+        <button
+          onClick={() => setFiltersOpen(true)}
+          className="lg:hidden self-start flex items-center gap-2 border border-black px-4 py-2 btn-label text-sm"
+        >
+          <PiFunnel aria-hidden="true" /> Filters
+        </button>
+
+        {/* Filters (sidebar on desktop, drawer on mobile) */}
+        {filtersOpen && <div className="fixed inset-0 bg-black/40 z-40 lg:hidden" onClick={() => setFiltersOpen(false)} />}
+        <aside
+          className={`bg-cream z-50 overflow-y-auto lg:overflow-visible lg:static lg:w-[260px] lg:shrink-0 lg:p-0 lg:block ${
+            filtersOpen ? "fixed inset-y-0 left-0 w-[300px] p-6 block" : "hidden"
+          }`}
+        >
+          <div className="flex justify-between items-center">
+            <h2 className="font-sans font-semibold text-[32px] tracking-[0.15em] uppercase">Filters</h2>
+            <button className="lg:hidden text-2xl" onClick={() => setFiltersOpen(false)} aria-label="Close filters">
+              <PiX />
+            </button>
+          </div>
           <div className="w-[179px] h-[3px] bg-cookie mt-1" />
 
           <FilterGroup title="category">
@@ -182,10 +205,27 @@ export default function Catalog({ initialCategory }: { initialCategory?: string 
               />
             ))}
           </FilterGroup>
+          <button
+            onClick={() => setFiltersOpen(false)}
+            className="lg:hidden mt-8 w-full h-11 bg-black text-cream btn-label text-sm"
+          >
+            Show {filtered.length} items
+          </button>
         </aside>
 
         {/* Product grid */}
-        <section className="w-[858px]">
+        <section className="w-full lg:w-[858px]">
+          <p className="font-serif italic text-sm mb-4">
+            Showing {filtered.length} {filtered.length === 1 ? "item" : "items"}
+            {query && (
+              <>
+                {" "}·{" "}
+                <Link href="/products" className="underline">
+                  clear search
+                </Link>
+              </>
+            )}
+          </p>
           {rows.length === 0 && (
             <div className="text-center py-20">
               <p className="heading-italic text-2xl">No treats match these filters.</p>
@@ -205,15 +245,25 @@ export default function Catalog({ initialCategory }: { initialCategory?: string 
               </button>
             </div>
           )}
-          {rows.map((row, i) => (
-            <div key={i} className="border-b-[3px] border-cookie pb-[71px] mb-[45px]">
-              <div className="flex gap-[70px]">
-                {row.map((product) => (
-                  <ProductCard key={product.productID} product={product} />
-                ))}
+          {/* Mobile: simple 2-column grid */}
+          <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:hidden">
+            {filtered.map((product) => (
+              <ProductCard key={product.productID} product={product} />
+            ))}
+          </div>
+
+          {/* Tablet/desktop: rows of 3 with a divider under each row (as in Figma) */}
+          <div className="hidden sm:block">
+            {rows.map((row, i) => (
+              <div key={i} className="border-b-[3px] border-cookie pb-10 md:pb-[71px] mb-8 md:mb-[45px]">
+                <div className="grid grid-cols-3 gap-6 md:gap-[70px]">
+                  {row.map((product) => (
+                    <ProductCard key={product.productID} product={product} />
+                  ))}
+                </div>
               </div>
-            </div>
-          ))}
+            ))}
+          </div>
         </section>
       </div>
     </main>

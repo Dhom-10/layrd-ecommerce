@@ -7,9 +7,9 @@ export default function LiveChatButton() {
   const [open, setOpen] = useState(false);
 
   return (
-    <div className="fixed bottom-8 right-8 z-50 flex flex-col items-end gap-3">
+    <div className="fixed bottom-4 right-4 md:bottom-8 md:right-8 z-40 flex flex-col items-end gap-3">
       {open && (
-        <div className="w-80 bg-cream border border-choco shadow-xl">
+        <div className="w-[calc(100vw-2rem)] max-w-80 bg-cream border border-choco shadow-xl">
           <div className="bg-choco text-white px-4 py-3 flex justify-between items-center">
             <span className="btn-label text-sm">LÄYRD Chat</span>
             <button onClick={() => setOpen(false)} aria-label="Close chat">
@@ -29,11 +29,11 @@ export default function LiveChatButton() {
       )}
       <button
         onClick={() => setOpen((o) => !o)}
-        className="w-[90px] h-[87px] rounded-full bg-choco text-white flex flex-col items-center justify-center shadow-lg"
+        className="w-16 h-16 md:w-[90px] md:h-[87px] rounded-full bg-choco text-white flex flex-col items-center justify-center shadow-lg"
         aria-label="Live chat"
       >
-        <PiChatCircle className="text-[40px]" />
-        <span className="text-[11px]">Live Chat</span>
+        <PiChatCircle className="text-3xl md:text-[40px]" aria-hidden="true" />
+        <span className="text-[9px] md:text-[11px]">Live Chat</span>
       </button>
     </div>
   );

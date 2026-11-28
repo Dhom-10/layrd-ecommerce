@@ -12,15 +12,15 @@ export default function PageBanner({
   right?: ReactNode;
 }) {
   return (
-    <section className="bg-black text-cream h-[147px] flex items-center">
-      <div className="w-full px-[113px] flex justify-between items-center">
-        <h1 className="title text-4xl">
+    <section className="bg-black text-cream min-h-[90px] md:h-[147px] flex items-center py-5 md:py-0">
+      <div className="w-full px-5 md:px-12 lg:px-[113px] flex flex-wrap gap-4 justify-between items-center">
+        <h1 className="title text-xl md:text-4xl">
           {parent && (
             <>
               <Link href={parent.href} className="underline underline-offset-4">
                 {parent.label}
               </Link>
-              <span className="mx-4">&gt;</span>
+              <span className="mx-2 md:mx-4">&gt;</span>
             </>
           )}
           {title}
