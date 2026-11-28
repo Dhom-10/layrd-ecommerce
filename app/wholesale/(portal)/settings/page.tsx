@@ -22,9 +22,9 @@ export default function WholesaleSettings() {
       <h1 className="text-gold text-3xl tracking-[0.1em]">Settings</h1>
       <form
         className="mt-8 grid grid-cols-[minmax(0,1fr)] lg:grid-cols-2 gap-6 max-w-5xl"
-        onSubmit={(e) => {
+        onSubmit={async (e) => {
           e.preventDefault();
-          updateUser(form);
+          await updateUser(form);
           setSaved(true);
           setTimeout(() => setSaved(false), 2000);
         }}

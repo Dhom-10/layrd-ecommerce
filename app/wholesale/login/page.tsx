@@ -16,17 +16,17 @@ export default function WholesaleLoginPage() {
   const [show, setShow] = useState(false);
   const [error, setError] = useState("");
 
-  function submit(e: React.FormEvent) {
+  async function submit(e: React.FormEvent) {
     e.preventDefault();
-    const user = login(email, password);
-    if (!user) return setError("Invalid email or password");
+    const { user, error: err } = await login(email, password);
+    if (!user) return setError(err ?? "Invalid email or password");
     if (user.role !== "wholesale" && user.role !== "admin") return setError("This account isn't a wholesale partner yet.");
     router.push(user.role === "admin" ? "/admin" : "/wholesale");
   }
 
   return (
     <main className="relative min-h-screen flex items-center justify-center p-4 font-montserrat">
-      <Image src="/images/double expresso.jpg" alt="" fill priority sizes="100vw" className="object-cover" />
+      <Image src="/images/double-espresso.jpg" alt="" fill priority sizes="100vw" className="object-cover" />
       <div className="absolute inset-0 bg-black/30" />
 
       <div className="relative flex gap-14 items-stretch">
@@ -74,7 +74,6 @@ export default function WholesaleLoginPage() {
             </button>
           </label>
           {error && <p className="text-red-800 bg-white/60 rounded px-2 py-1 text-xs mt-4">{error}</p>}
-          <p className="text-[10px] text-black/70 mt-4">Demo partner: cafe.aroma@coffee.com / wholesale123</p>
 
           <div className="mt-auto flex justify-between items-center pt-8">
             <a href="mailto:wholesale@layrd.ca?subject=Wholesale%20application" className="text-xs underline">

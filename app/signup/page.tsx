@@ -15,15 +15,21 @@ export default function SignUpPage() {
   const [confirm, setConfirm] = useState("");
   const [error, setError] = useState("");
 
-  function handleSubmit(e: React.FormEvent) {
+  const [loading, setLoading] = useState(false);
+  const [done, setDone] = useState(false);
+
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!name.trim()) return setError("Please enter your full name.");
     if (!/^\S+@\S+\.\S+$/.test(email)) return setError("Please enter a valid email.");
     if (password.length < 8) return setError("Password must be at least 8 characters.");
     if (password !== confirm) return setError("Passwords don't match.");
-    const result = register(name.trim(), email.trim(), password);
+    setLoading(true);
+    const result = await register(name.trim(), email.trim(), password);
+    setLoading(false);
     if (result.error) return setError(result.error);
     setError("");
+    if (result.needsConfirm) return setDone(true);
     router.push("/home");
   }
 
@@ -46,10 +52,16 @@ export default function SignUpPage() {
             <Input icon={<PiKey className="text-2xl" />} placeholder="Confirm Password" value={confirm} onChange={setConfirm} type="password" />
 
             {error && <p className="text-xs text-red-700">{error}</p>}
+            {done && (
+              <p className="text-xs text-choco bg-white/60 rounded p-2">
+                Almost there! We sent a confirmation link to {email}. Open it, then log in.
+              </p>
+            )}
 
             <button
               type="submit"
-              className="w-full h-10 bg-choco text-white rounded-lg text-xs flex items-center justify-center gap-4 relative hover:bg-black transition-colors"
+              disabled={loading}
+              className="disabled:opacity-60 w-full h-10 bg-choco text-white rounded-lg text-xs flex items-center justify-center gap-4 relative hover:bg-black transition-colors"
             >
               Create my account
               <span className="absolute right-6 size-7 rounded-full bg-black flex items-center justify-center text-lg">

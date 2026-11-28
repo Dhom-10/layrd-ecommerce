@@ -45,8 +45,8 @@ export default function WholesaleLayout({ children }: { children: React.ReactNod
           <SpiralMark className="w-8 h-8 border border-white/40 p-1" />
           <span className="text-sm hidden sm:inline">{user.company ?? user.name}</span>
           <button
-            onClick={() => {
-              logout();
+            onClick={async () => {
+              await logout();
               router.push("/wholesale/login");
             }}
             className="text-xs text-red-400 ml-2"

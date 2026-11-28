@@ -28,7 +28,7 @@ const brandValues = [
   },
 ];
 
-const instagramImages = ["/images/Lotus cheesecake.jpg", "/images/classic bundle.jpg", "/images/Kinder bueno.jpg"];
+const instagramImages = ["/images/lotus-cheesecake.jpg", "/images/classic-bundle.jpg", "/images/kinder-bueno.jpg"];
 
 export const metadata: Metadata = { title: "Espresso Shots & Cake-in-a-Can | LÄYRD" };
 
@@ -44,7 +44,7 @@ export default function Home() {
         {/* Hero */}
         <section className="relative w-full h-[520px] md:h-[637px] overflow-hidden">
           <Image
-            src="/images/fruit salad.jpg"
+            src="/images/fruit-salad.jpg"
             alt=""
             fill
             priority
@@ -137,7 +137,7 @@ export default function Home() {
             </div>
             <div className="relative w-full max-w-[427px] aspect-[427/467] overflow-hidden">
               <Image
-                src="/images/fruit salad.jpg"
+                src="/images/fruit-salad.jpg"
                 alt="Fruit salad cake-in-a-can"
                 fill
                 sizes="(max-width: 1024px) 100vw, 427px"
