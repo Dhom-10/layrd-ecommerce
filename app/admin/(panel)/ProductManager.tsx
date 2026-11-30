@@ -1,10 +1,12 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { PiMagnifyingGlass, PiCalendar, PiClock, PiCalendarX, PiFunnelSimple, PiPencilSimple, PiX } from "react-icons/pi";
+import { PiMagnifyingGlass, PiCalendar, PiClock, PiCalendarX, PiFunnelSimple, PiPencilSimple, PiUploadSimple, PiX } from "react-icons/pi";
 import { useAdmin } from "@/context/AdminContext";
+import { supabase } from "@/lib/supabase";
+import { friendlyError } from "@/lib/mappers";
 import { LOW_STOCK, money } from "@/lib/adminData";
 import { formatRelease, useReleases } from "@/lib/useReleases";
 import { Category, Product } from "@/types/models";
@@ -297,6 +299,25 @@ function ProductForm({
   const [stock, setStock] = useState(initialStock);
   const [visible, setVisible] = useState(initialVisible);
   const [error, setError] = useState("");
+  const [uploading, setUploading] = useState(false);
+  const [uploaded, setUploaded] = useState<string[]>([]);
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  // Upload a photo from the admin's computer to Storage and select it.
+  async function uploadImage(file: File) {
+    if (!/^image\/(jpeg|png|webp)$/.test(file.type)) return setError("Use a JPG, PNG or WebP image.");
+    if (file.size > 5 * 1024 * 1024) return setError("Image must be under 5 MB.");
+    setUploading(true);
+    setError("");
+    const ext = file.name.split(".").pop()?.toLowerCase() ?? "jpg";
+    const path = `product-${p.productID}/${Date.now()}.${ext}`;
+    const { error: upErr } = await supabase.storage.from("product-images").upload(path, file, { contentType: file.type });
+    setUploading(false);
+    if (upErr) return setError(friendlyError(upErr.message));
+    const url = supabase.storage.from("product-images").getPublicUrl(path).data.publicUrl;
+    setUploaded((u) => [url, ...u]);
+    setP((cur) => ({ ...cur, imageUrl: url }));
+  }
 
   return (
     <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="Edit product">
@@ -358,7 +379,27 @@ function ProductForm({
             <fieldset>
               <legend className="text-sm font-sans tracking-wider">Photo</legend>
               <div className="grid grid-cols-5 gap-2 mt-2">
-                {imageChoices.map((src) => (
+                <button
+                  type="button"
+                  onClick={() => fileRef.current?.click()}
+                  disabled={uploading}
+                  className="aspect-square border-2 border-dashed border-cookie flex flex-col items-center justify-center gap-1 text-xs text-cookie hover:bg-cookie/10 disabled:opacity-50"
+                >
+                  <PiUploadSimple className="text-2xl" aria-hidden="true" />
+                  {uploading ? "Uploading…" : "Upload"}
+                </button>
+                <input
+                  ref={fileRef}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  className="hidden"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    if (f) uploadImage(f);
+                    e.target.value = "";
+                  }}
+                />
+                {[...uploaded, ...imageChoices].map((src) => (
                   <button
                     type="button"
                     key={src}
@@ -370,6 +411,7 @@ function ProductForm({
                   </button>
                 ))}
               </div>
+              <p className="mt-2 text-xs opacity-60">Pick a photo or upload your own (JPG, PNG or WebP, up to 5 MB).</p>
             </fieldset>
           </>
         )}
@@ -382,7 +424,7 @@ function ProductForm({
           <button type="button" onClick={onClose} className="px-4 h-10 border border-white/30 rounded-sm text-sm">
             Cancel
           </button>
-          <ButtonGold type="submit" disabled={saving}>
+          <ButtonGold type="submit" disabled={saving || uploading}>
             {saving ? "Saving…" : "Save"}
           </ButtonGold>
         </div>

@@ -1,13 +1,16 @@
 "use client";
 
-import { AdminOrder, OrderStatus, formatDate, money } from "@/lib/adminData";
-import { useAdmin } from "@/context/AdminContext";
+import { useState } from "react";
+import { OrderStatus, formatDate, money } from "@/lib/adminData";
+import { AdminOrderFull, useAdmin } from "@/context/AdminContext";
 import { StatusText, Td, Th } from "./ui";
+import OrderDetails from "./OrderDetails";
 
 const statuses: OrderStatus[] = ["Processing", "Out for delivery", "Delivered", "Pending Payment", "Refunded"];
 
-export default function OrdersTable({ orders, editable = false }: { orders: AdminOrder[]; editable?: boolean }) {
+export default function OrdersTable({ orders, editable = false }: { orders: AdminOrderFull[]; editable?: boolean }) {
   const { setOrderStatus } = useAdmin();
+  const [viewing, setViewing] = useState<AdminOrderFull | null>(null);
 
   if (orders.length === 0) return <p className="p-6 font-serif italic text-white/70">No orders found.</p>;
 
@@ -21,6 +24,9 @@ export default function OrdersTable({ orders, editable = false }: { orders: Admi
             <Th>Date</Th>
             <Th>Status</Th>
             <Th>Amount</Th>
+            <Th>
+              <span className="sr-only">Details</span>
+            </Th>
           </tr>
         </thead>
         <tbody>
@@ -46,10 +52,16 @@ export default function OrdersTable({ orders, editable = false }: { orders: Admi
                 )}
               </Td>
               <Td>{money(o.amount)}</Td>
+              <Td>
+                <button onClick={() => setViewing(o)} className="underline underline-offset-4 text-cookie hover:text-cream" aria-label={`View details of ${o.id}`}>
+                  View
+                </button>
+              </Td>
             </tr>
           ))}
         </tbody>
       </table>
+      {viewing && <OrderDetails order={viewing} onClose={() => setViewing(null)} />}
     </div>
   );
 }
