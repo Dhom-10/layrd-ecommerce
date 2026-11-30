@@ -30,6 +30,10 @@ export interface ProductRow {
   tags?: string[];
 }
 
+/** Columns the public may read (wholesale price/minimum are hidden from the public API). */
+export const PUBLIC_PRODUCT_COLUMNS =
+  "id, name, description, long_description, price, compare_at_price, size_prices, sizes, category, image_url, gallery, stock, low_stock_alert, active, featured, tag, tags, flavors, sweetness, shelf_life, allergens, pack_size, limited_until, added_order, created_at";
+
 const title = (s: string) => s.charAt(0).toUpperCase() + s.slice(1).toLowerCase();
 
 export function rowToProduct(r: ProductRow): Product & { stock: number; visible: boolean; wholesalePrice: number; wholesaleMinQty: number } {

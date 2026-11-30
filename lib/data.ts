@@ -1,6 +1,6 @@
 import { Product } from "@/types/models";
 
-const cakeSizes = { label: "Size", values: ["Small", "Medium", "Large"] };
+const cakeSizes = { label: "Size", values: ["Small", "Regular", "Large"] };
 const sweetness = { label: "Sweetness", values: ["Regular", "Sugar", "No Sugar"] };
 
 export const products: Product[] = [
@@ -17,6 +17,7 @@ export const products: Product[] = [
     flavors: ["Fruity", "Creamy"],
     size: "150ml",
     options: cakeSizes,
+    sizePrices: { SMALL: 6.5, REGULAR: 9, LARGE: 12 },
     featured: true,
   },
   {
@@ -39,7 +40,7 @@ export const products: Product[] = [
     name: "Oreo Cheesecake",
     price: 8,
     tag: "POPULAR",
-    description: "Creamy desert that blends cheesecake with crushed Oreos.",
+    description: "Creamy dessert that blends cheesecake with crushed Oreos.",
     longDescription:
       "A creamy dessert that blends smooth cheesecake with crushed Oreos. Every spoonful gives you that classic cookies-and-cream crunch in a velvety layer.",
     imageUrl: "/images/oreo-cheesecake.jpg",
@@ -47,6 +48,7 @@ export const products: Product[] = [
     flavors: ["Cookie", "Creamy"],
     size: "150ml",
     options: cakeSizes,
+    sizePrices: { SMALL: 5.5, REGULAR: 8, LARGE: 11 },
     featured: true,
   },
   {
@@ -62,6 +64,7 @@ export const products: Product[] = [
     flavors: ["Fruity", "Creamy"],
     size: "150ml",
     options: cakeSizes,
+    sizePrices: { SMALL: 6.5, REGULAR: 9, LARGE: 12 },
   },
   {
     productID: 5,
@@ -76,6 +79,7 @@ export const products: Product[] = [
     flavors: ["Cookie", "Creamy"],
     size: "150ml",
     options: cakeSizes,
+    sizePrices: { SMALL: 5.5, REGULAR: 8, LARGE: 11 },
   },
   {
     productID: 6,
@@ -90,6 +94,7 @@ export const products: Product[] = [
     flavors: ["Chocolatey", "Creamy"],
     size: "150ml",
     options: cakeSizes,
+    sizePrices: { SMALL: 6.5, REGULAR: 9, LARGE: 12 },
   },
   {
     productID: 7,
@@ -104,6 +109,7 @@ export const products: Product[] = [
     flavors: ["Classic", "Chocolatey"],
     size: "150ml",
     options: cakeSizes,
+    sizePrices: { SMALL: 6.5, REGULAR: 9, LARGE: 12 },
   },
   {
     productID: 8,

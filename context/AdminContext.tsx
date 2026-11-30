@@ -33,6 +33,8 @@ interface OrderRow {
 export interface AdminOrderFull extends AdminOrder {
   dbId: number;
   paymentStatus: string;
+  /** Real card payments always count; demo "test" payments only count while the store is in test mode. */
+  countsAsRevenue: boolean;
   lines: { productId: number; name: string; quantity: number; lineTotal: number }[];
 }
 
@@ -69,15 +71,17 @@ export function AdminProvider({ children }: { children: ReactNode }) {
   const [error, setError] = useState<string | null>(null);
 
   const reload = useCallback(async () => {
-    const [o, p, c, ev] = await Promise.all([
+    const [o, p, c, ev, tm] = await Promise.all([
       supabase
         .from("orders")
         .select("id, order_number, customer_name, email, created_at, status, payment_status, total, is_wholesale, order_items(quantity, product_name, product_id, line_total)")
         .order("created_at", { ascending: false }),
-      supabase.from("products").select("*").order("added_order"),
+      supabase.rpc("admin_products"),
       supabase.from("coupons").select("*").order("created_at"),
       supabase.from("promo_events").select("*").order("event_date"),
+      supabase.rpc("payments_test_mode"),
     ]);
+    const testMode = tm.data !== false;
     const err = o.error ?? p.error ?? c.error ?? ev.error;
     setEvents(
       ((ev.data as Record<string, unknown>[]) ?? []).map((r) => ({
@@ -99,6 +103,7 @@ export function AdminProvider({ children }: { children: ReactNode }) {
         date: r.created_at,
         status: STATUS_LABEL[r.status] ?? "Processing",
         paymentStatus: r.payment_status,
+        countsAsRevenue: r.payment_status === "paid" || (r.payment_status === "test_paid" && testMode),
         amount: Number(r.total),
         items: r.order_items.reduce((n, i) => n + i.quantity, 0),
         wholesale: r.is_wholesale,
@@ -138,10 +143,9 @@ export function AdminProvider({ children }: { children: ReactNode }) {
     if (!order) return;
     setOrders((list) => list.map((o) => (o.id === id ? { ...o, status } : o)));
     const { error } = await supabase.from("orders").update({ status: STATUS_DB[status] }).eq("id", order.dbId);
-    if (error) {
-      setError(friendlyError(error));
-      reload();
-    }
+    if (error) setError(friendlyError(error));
+    // Cancelling puts the stock back (and un-cancelling takes it again), so refresh products too
+    if (error || status === "Refunded" || order.status === "Refunded") reload();
   }
 
   async function updateProduct(productID: number, changes: { stock?: number; visible?: boolean; price?: number; name?: string }) {

@@ -214,6 +214,13 @@ export default function CheckoutPage() {
             </div>
             <WalletOption label="Apple Pay" active={payment === "apple"} onClick={() => setPayment("apple")} badge={<span className="font-semibold inline-flex items-center gap-0.5"><PiAppleLogo /> Pay</span>} />
             <WalletOption label="Google Pay" active={payment === "google"} onClick={() => setPayment("google")} badge={<span className="font-semibold"><span className="text-[#4285f4]">G</span> Pay</span>} />
+            {payment !== "card" && (
+              <p className="font-serif text-sm">
+                After you place the order, tap the {payment === "apple" ? "Apple Pay" : "Google Pay"} button at the top of
+                Stripe&apos;s secure payment page. It appears on devices and browsers that support{" "}
+                {payment === "apple" ? "Apple Pay (Safari on iPhone, iPad or Mac)" : "Google Pay (Chrome or Android)"}; otherwise you can pay by card there.
+              </p>
+            )}
           </div>
         </div>
 

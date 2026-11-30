@@ -3,7 +3,7 @@
 import { createContext, useContext, useEffect, useState, ReactNode } from "react";
 import { CartItem, Product } from "@/types/models";
 import { supabase } from "@/lib/supabase";
-import { friendlyError } from "@/lib/mappers";
+import { friendlyError, PUBLIC_PRODUCT_COLUMNS, ProductRow, rowToProduct } from "@/lib/mappers";
 import { unitPrice } from "@/lib/pricing";
 
 interface CartContextType {
@@ -51,6 +51,34 @@ export function CartProvider({ children }: { children: ReactNode }) {
     setLoaded(true);
     /* eslint-enable react-hooks/set-state-in-effect */
   }, []);
+
+  // The saved cart keeps a copy of each product. Refresh prices/sizes/photos from the database once,
+  // so the cart and checkout show what the database will actually charge; drop items that are no longer sold.
+  useEffect(() => {
+    if (!loaded) return;
+    const ids = [...new Set(items.map((i) => i.product.productID))];
+    if (ids.length === 0) return;
+    let cancelled = false;
+    supabase
+      .from("products")
+      .select(PUBLIC_PRODUCT_COLUMNS)
+      .in("id", ids)
+      .eq("active", true)
+      .then(({ data, error }) => {
+        if (cancelled || error || !data) return;
+        const fresh = new Map((data as unknown as ProductRow[]).map((r) => [r.id, rowToProduct(r)]));
+        setItems((prev) =>
+          prev
+            .filter((i) => fresh.has(i.product.productID))
+            .map((i) => ({ ...i, product: { ...i.product, ...fresh.get(i.product.productID)! } }))
+        );
+      });
+    return () => {
+      cancelled = true;
+    };
+    // run once after the saved cart is loaded
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loaded]);
 
   useEffect(() => {
     if (!loaded) return;

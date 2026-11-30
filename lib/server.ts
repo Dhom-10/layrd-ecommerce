@@ -19,6 +19,8 @@ export interface OrderSummary {
   id: number;
   orderNumber: string;
   paymentStatus: string;
+  status: string;
+  cancelReason: string | null;
   total: number;
   email: string;
 }

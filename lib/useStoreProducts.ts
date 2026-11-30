@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { products as fallbackProducts } from "@/lib/data";
 import { supabase } from "@/lib/supabase";
-import { ProductRow, rowToProduct } from "@/lib/mappers";
+import { PUBLIC_PRODUCT_COLUMNS, ProductRow, rowToProduct } from "@/lib/mappers";
 import { Product } from "@/types/models";
 
 export interface StoreProduct extends Product {
@@ -23,7 +23,7 @@ export function useStoreProducts(): { products: StoreProduct[]; ready: boolean; 
     let cancelled = false;
     supabase
       .from("products")
-      .select("*")
+      .select(PUBLIC_PRODUCT_COLUMNS)
       .eq("active", true)
       .order("added_order")
       .then(({ data, error }) => {

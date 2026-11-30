@@ -11,7 +11,7 @@ const brandValues = [
     icon: PiJar,
     title: "Premium Cake-In-A-Can",
     description:
-      "A refined twist on classic deserts. Beautifully layered and sealed. Ready to enjoy anywhere. Each can delivers a premium, spoon-ready experience from the very first bite.",
+      "A refined twist on classic desserts. Beautifully layered and sealed. Ready to enjoy anywhere. Each can delivers a premium, spoon-ready experience from the very first bite.",
   },
   {
     icon: PiCherries,

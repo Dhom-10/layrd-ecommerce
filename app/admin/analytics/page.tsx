@@ -7,6 +7,7 @@ import { money } from "@/lib/adminData";
 import { useAdmin } from "@/context/AdminContext";
 import { peakHour, productSales, revenue, revenueSeries, weekChange } from "@/lib/adminStats";
 import { PageTitle, Panel, Pill, StatCard, Td, Th } from "../ui";
+import MonthlyProfit from "./MonthlyProfit";
 
 type Range = "Daily" | "Weekly" | "Monthly";
 const COLORS = ["#c084fc", "#2563eb", "#fb923c", "#22c55e"];
@@ -134,6 +135,8 @@ export default function AdminAnalyticsPage() {
           </ul>
         </Panel>
       </div>
+
+      <MonthlyProfit orders={orders} />
 
       <Panel className="relative mt-8 overflow-x-auto">
         <table className="w-full">

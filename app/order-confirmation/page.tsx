@@ -8,13 +8,14 @@ import Header from "@/app/components/Header";
 import Footer from "@/app/components/footer";
 import PageBanner from "@/app/components/PageBanner";
 import { supabase } from "@/lib/supabase";
-import { products } from "@/lib/data";
+import { useStoreSettings } from "@/lib/useStoreSettings";
 
 interface OrderView {
   id: number;
   orderNumber: string;
   createdAt: string;
   status: string;
+  cancelReason: string | null;
   paymentStatus: string;
   deliveryMethod: "delivery" | "pickup";
   customerName: string;
@@ -23,7 +24,7 @@ interface OrderView {
   shipping: number;
   tax: number;
   total: number;
-  items: { productId: number; name: string; size: string | null; quantity: number; lineTotal: number }[];
+  items: { productId: number; name: string; size: string | null; quantity: number; lineTotal: number; imageUrl: string | null }[];
 }
 
 function deliveryWindow(createdAt: string) {
@@ -33,7 +34,6 @@ function deliveryWindow(createdAt: string) {
   return `${fmt(start)} - ${fmt(end)}`;
 }
 
-const imageFor = (id: number) => products.find((p) => p.productID === id)?.imageUrl ?? "/images/classic-bundle.jpg";
 
 export default function OrderConfirmationPage({
   searchParams,
@@ -47,6 +47,7 @@ export default function OrderConfirmationPage({
   const [state, setState] = useState<"loading" | "ready" | "missing">("loading");
   const [payError, setPayError] = useState("");
   const [retrying, setRetrying] = useState(false);
+  const settings = useStoreSettings();
 
   useEffect(() => {
     if (!id || !token) {
@@ -87,7 +88,8 @@ export default function OrderConfirmationPage({
     }
   }
 
-  const unpaid = order?.paymentStatus === "unpaid";
+  const cancelled = order?.status === "cancelled";
+  const unpaid = order?.paymentStatus === "unpaid" && !cancelled;
 
   return (
     <>
@@ -107,11 +109,15 @@ export default function OrderConfirmationPage({
         {state === "ready" && order && (
           <>
             <h1 className="font-sans font-bold text-3xl md:text-5xl tracking-[0.1em] text-ink text-center">
-              {unpaid ? "PAYMENT PENDING" : "ORDER CONFIRMED"}
+              {cancelled ? (order.cancelReason === "expired" ? "ORDER EXPIRED" : "ORDER CANCELLED") : unpaid ? "PAYMENT PENDING" : "ORDER CONFIRMED"}
             </h1>
             <p className="font-serif text-sm text-center max-w-[480px] mt-2">
-              {unpaid
-                ? "Your order is saved but hasn't been paid yet."
+              {cancelled
+                ? order.cancelReason === "expired"
+                  ? "This order wasn't paid in time, so we released the items. Please place a new order."
+                  : "This order was cancelled. Contact us if you have any questions."
+                : unpaid
+                ? "Your order is saved but hasn't been paid yet. We hold your items for 40 minutes."
                 : `Thank you for your order${order.customerName ? `, ${order.customerName.split(" ")[0]}` : ""}. We are preparing your selections with care.`}
             </p>
             {(payError || params.cancelled) && unpaid && (
@@ -135,7 +141,7 @@ export default function OrderConfirmationPage({
               <div className="py-4">
                 <p>{order.deliveryMethod === "delivery" ? "DoorDash Delivery Estimate" : "Ready for Pickup"}</p>
                 <p className="text-choco mt-2">
-                  {order.deliveryMethod === "delivery" ? deliveryWindow(order.createdAt) : "123 St. NE — in about 30 min"}
+                  {order.deliveryMethod === "delivery" ? deliveryWindow(order.createdAt) : `${settings.pickup_address} — in about 30 min`}
                 </p>
               </div>
             </div>
@@ -146,7 +152,7 @@ export default function OrderConfirmationPage({
                 {order.items.map((item, i) => (
                   <li key={i} className="flex gap-3 p-2 items-center">
                     <Image
-                      src={imageFor(item.productId)}
+                      src={item.imageUrl || "/images/classic-bundle.jpg"}
                       alt={item.name}
                       width={78}
                       height={78}
@@ -180,7 +186,7 @@ export default function OrderConfirmationPage({
               </p>
             </section>
 
-            {order.deliveryMethod === "delivery" && !unpaid && (
+            {order.deliveryMethod === "delivery" && !unpaid && !cancelled && (
               <Link
                 href={`/track?id=${order.id}&token=${token}`}
                 className="mt-5 w-full max-w-[370px] h-[55px] bg-black text-white font-montserrat text-lg tracking-[0.1em] flex items-center justify-center gap-3 hover:bg-choco transition-colors"

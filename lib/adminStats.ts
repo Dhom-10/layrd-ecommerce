@@ -10,7 +10,7 @@ export interface CustomerSummary {
   lastOrder: string;
 }
 
-const counted = (o: AdminOrderFull) => o.paymentStatus !== "unpaid" && o.status !== "Refunded";
+const counted = (o: AdminOrderFull) => o.countsAsRevenue && o.status !== "Refunded";
 
 /** Groups orders by customer email. */
 export function summarizeCustomers(orders: AdminOrderFull[]): CustomerSummary[] {

@@ -44,7 +44,13 @@ Partner login, dashboard (tier pricing, bulk quotes, recurring order), catalog, 
   admins see everything. Prices, stock and promo codes are checked inside the database (`place_order`), so they can't be faked from the browser.
 - **Roles:** set in `profiles.role` (`customer`, `wholesale`, `admin`). To make someone an admin, change their role in
   Supabase → Table Editor → profiles.
-- **Payments:** Stripe Checkout in **test mode**. Without a Stripe key the site records a "test payment" so the demo still works.
+- **Payments:** Stripe Checkout in **test mode** (card, Apple Pay and Google Pay — turn the wallets on in Stripe → Settings → Payment methods).
+  Signed-in customers can save their card for next time. The Stripe webhook confirms orders even if the customer closes the tab.
+  Without a Stripe key the site records a "test payment" so the demo still works.
+- **Stock:** placing an order holds the stock for 40 minutes. Unpaid orders then expire and the stock and promo code use go back.
+  Cancelling an order in the admin also puts the stock back.
+- **Expenses:** Admin → Analytics → "Add an Expense". The monthly table shows revenue, expenses and margin.
+- **Database changes** are kept in `supabase/migrations/`.
 
 ### Environment variables
 
@@ -54,7 +60,8 @@ Copy `.env.example` to `.env.local` and fill in:
 | --- | --- | --- |
 | `SUPABASE_SECRET_KEY` | Supabase → Project Settings → API Keys → secret key | **Yes** |
 | `STRIPE_SECRET_KEY` | Stripe (Test mode) → Developers → API keys → `sk_test_...` | **Yes** |
-
+| `STRIPE_WEBHOOK_SECRET` | Stripe → Developers → Webhooks → endpoint `https://<your-site>/api/stripe/webhook` (events `checkout.session.completed`, `checkout.session.async_payment_succeeded`) → Signing secret `whsec_...` | **Yes** |
+| `NEXT_PUBLIC_SITE_URL` | Your live address, e.g. `https://layrd.vercel.app` (links in e-mails sent by the webhook) | No |
 | `DOORDASH_DEVELOPER_ID`, `DOORDASH_KEY_ID`, `DOORDASH_SIGNING_SECRET` | DoorDash Developer Portal → Credentials (Sandbox) | **Yes** (signing secret) |
 | `RESEND_API_KEY` (+ optional `EMAIL_FROM`) | resend.com → API Keys — order confirmation e-mails | **Yes** |
 

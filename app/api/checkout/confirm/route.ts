@@ -1,6 +1,5 @@
-import { ensureDelivery } from "@/lib/doordash";
+import { finalizePaidSession } from "@/lib/orders";
 import { stripe, supabaseAdmin } from "@/lib/server";
-import { sendOrderConfirmation } from "@/lib/email";
 
 /** Called by the confirmation page after Stripe redirects back. Verifies the payment with Stripe first. */
 export async function POST(request: Request) {
@@ -16,16 +15,10 @@ export async function POST(request: Request) {
     return Response.json({ error: "Payment not completed" }, { status: 402 });
   }
 
-  const { data: justPaid, error } = await supabaseAdmin.rpc("confirm_order_payment", { p_id: id, p_token: token, p_ref: session.id });
-  if (error) return Response.json({ error: error.message }, { status: 400 });
-
-  // Paid → request the Dasher now (errors are shown on the tracking page, they don't block the receipt)
-  const { data: order } = await supabaseAdmin.rpc("get_order_by_token", { p_id: id, p_token: token });
-  if (order?.deliveryMethod === "delivery") await ensureDelivery(order).catch(() => null);
-  // Only the first confirmation sends the e-mail (reloading the receipt page won't send it again)
-  if (justPaid === true && order) {
-    const origin = new URL(request.url).origin;
-    await sendOrderConfirmation(order, `${origin}/track?id=${id}&token=${token}`).catch(() => null);
+  try {
+    await finalizePaidSession(session, new URL(request.url).origin);
+  } catch (e) {
+    return Response.json({ error: (e as Error).message }, { status: 400 });
   }
   return Response.json({ ok: true });
 }

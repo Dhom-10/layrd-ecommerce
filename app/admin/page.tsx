@@ -11,7 +11,7 @@ import OrdersTable from "./OrdersTable";
 export default function AdminDashboard() {
   const { orders, products, loading, error } = useAdmin();
   const low = products.filter((p) => p.visible && p.stock <= (p.lowStockAlert ?? LOW_STOCK));
-  const unpaid = orders.filter((o) => o.paymentStatus === "unpaid");
+  const unpaid = orders.filter((o) => o.paymentStatus === "unpaid" && o.status !== "Refunded");
   const alerts = [
     ...(unpaid.length
       ? [{ id: "unpaid", title: "Unpaid orders", body: `${unpaid.length} order(s) are waiting for payment: ${unpaid.slice(0, 3).map((o) => o.id).join(", ")}.`, ago: "now", tone: "danger", href: "/admin/orders" }]
