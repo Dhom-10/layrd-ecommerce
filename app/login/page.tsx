@@ -23,7 +23,11 @@ export default function LoginPage() {
     setLoading(false);
     if (user) {
       setMessage(`Welcome, ${user.name}`);
-      router.push(user.role === "admin" ? "/admin" : user.role === "wholesale" ? "/wholesale" : "/home");
+      // The customer login always leads back into the shop (or the page that sent them here).
+      // Staff use /admin/login and partners use /wholesale/login.
+      const next = new URLSearchParams(window.location.search).get("next") ?? "";
+      const safe = next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/admin") && !next.startsWith("/wholesale");
+      router.push(safe ? next : "/home");
     } else {
       setMessage(error ?? "Invalid email or password");
     }

@@ -44,8 +44,8 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
   const [search, setSearch] = useState("");
 
   useEffect(() => {
-    if (ready && user?.role !== "admin") router.replace("/login?next=admin");
-  }, [ready, user, router]);
+    if (ready && user?.role !== "admin") router.replace(`/admin/login?next=${encodeURIComponent(pathname)}`);
+  }, [ready, user, router, pathname]);
 
   if (!ready || user?.role !== "admin") {
     return <div className="min-h-screen bg-[#1c1c1c] text-cream flex items-center justify-center font-sans">Checking access…</div>;
@@ -92,7 +92,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
         <button
           onClick={async () => {
             await logout();
-            router.push("/login");
+            router.push("/admin/login");
           }}
           className="flex items-center gap-5 font-montserrat text-sm tracking-[0.1em] text-red-500"
         >
