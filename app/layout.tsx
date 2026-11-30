@@ -24,7 +24,9 @@ export default function RootLayout({
       lang="en"
       className="h-full antialiased"
     >
-      <body className="min-h-full flex flex-col">
+      {/* Browser extensions such as Grammarly add attributes to <body> before React loads.
+          suppressHydrationWarning only ignores attribute differences on this one tag, not inside the page. */}
+      <body className="min-h-full flex flex-col" suppressHydrationWarning>
         <AuthProvider>
           <CartProvider>{children}</CartProvider>
         </AuthProvider>
