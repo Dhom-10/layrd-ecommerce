@@ -1,5 +1,6 @@
 /* eslint-disable @next/next/no-img-element -- brand SVGs are tiny and must keep their exact vector shapes */
 import Link from "next/link";
+import AnimatedLogo from "./AnimatedLogo";
 
 /**
  * Official LÄYRD logo files from the brand folder (public/brand/*.svg).
@@ -17,11 +18,14 @@ export default function Logo({
   inverted = false,
   className = "",
   href = "/home",
+  animated = false,
 }: {
   variant?: "horizontal" | "stacked";
   inverted?: boolean;
   className?: string;
   href?: string;
+  /** play the logo animation (horizontal variant only) */
+  animated?: boolean;
 }) {
   const color = inverted ? "white" : "black";
 
@@ -35,7 +39,11 @@ export default function Logo({
 
   return (
     <Link href={href} className={`block ${className}`} aria-label="LÄYRD home">
-      <img src={`/brand/${color}-horizontal.svg`} alt="LÄYRD" className="h-10 md:h-[87px] w-auto" />
+      {animated ? (
+        <AnimatedLogo variant="horizontal" className={`block h-10 md:h-[87px] w-auto ${inverted ? "text-white" : "text-black"}`} />
+      ) : (
+        <img src={`/brand/${color}-horizontal.svg`} alt="LÄYRD" className="h-10 md:h-[87px] w-auto" />
+      )}
     </Link>
   );
 }

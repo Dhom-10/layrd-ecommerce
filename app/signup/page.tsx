@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { PiAt, PiKey, PiArrowRight, PiAppleLogo, PiGoogleLogo } from "react-icons/pi";
 import { useAuth } from "@/context/AuthContext";
+import AnimatedLogo from "@/app/components/AnimatedLogo";
 
 export default function SignUpPage() {
   const router = useRouter();
@@ -89,8 +90,7 @@ export default function SignUpPage() {
 
         {/* Brand panel */}
         <div className="hidden md:block w-[383px] h-[618px] bg-choco rounded-xl shadow-[0_2px_6px_rgba(0,0,0,0.25)] pt-[95px] text-center">
-          {/* eslint-disable-next-line @next/next/no-img-element -- brand SVG */}
-          <img src="/brand/white-primary.svg" alt="LÄYRD" className="h-40 w-auto mx-auto" />
+          <AnimatedLogo loop className="block h-40 w-auto mx-auto text-white" />
           <p className="text-gold text-xl mt-6">Made for you</p>
         </div>
       </div>

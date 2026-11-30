@@ -6,7 +6,7 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { PiAt, PiKey, PiEye, PiEyeSlash, PiArrowRight } from "react-icons/pi";
 import { useAuth } from "@/context/AuthContext";
-import { SpiralMark } from "@/app/components/Logo";
+import AnimatedLogo from "@/app/components/AnimatedLogo";
 
 export default function WholesaleLoginPage() {
   const { login, logout } = useAuth();
@@ -42,7 +42,7 @@ export default function WholesaleLoginPage() {
         >
           <div className="flex justify-between items-start">
             <span className="text-sm mt-6">LÄYRD</span>
-            <SpiralMark tone="black" className="w-10 h-10 mt-3" />
+            <AnimatedLogo variant="icon" loop className="w-10 h-10 mt-3 text-black" />
             <Link href="/login" className="text-xs">
               Customer log in
             </Link>

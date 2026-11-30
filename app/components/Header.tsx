@@ -72,7 +72,7 @@ export default function Header() {
           >
             {menuOpen ? <PiX /> : <PiList />}
           </button>
-          <Logo />
+          <Logo animated={pathname === "/home"} />
           <div className="flex items-center gap-3 text-[26px] md:text-[32px] md:absolute md:right-14 md:top-[76px]">
             {icons}
           </div>

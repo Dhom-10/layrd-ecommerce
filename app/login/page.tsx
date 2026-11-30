@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
+import AnimatedLogo from "@/app/components/AnimatedLogo";
 import { PiAt, PiLockSimple, PiEye, PiEyeSlash, PiFacebookLogo, PiInstagramLogo, PiArrowRight } from "react-icons/pi";
 
 export default function LoginPage() {
@@ -141,11 +142,10 @@ export default function LoginPage() {
 
         {/* Brand panel */}
         <div className="hidden md:block w-[379px] h-[678px] bg-choco rounded-xl shadow-[0_2px_6px_rgba(0,0,0,0.25)] relative px-6 pt-8">
-          {/* eslint-disable-next-line @next/next/no-img-element -- brand SVG */}
-          <img src="/brand/black-horizontal.svg" alt="LÄYRD" className="h-14 w-auto mx-auto" />
+          <AnimatedLogo loop className="w-[190px] h-auto mx-auto text-black" />
           <p className="text-center text-cream text-xl mt-6">layered desserts</p>
 
-          <div className="mt-[220px] text-xl leading-[1.05]">
+          <div className="mt-[136px] text-xl leading-[1.05]">
             <p className="text-cream">Made fresh, layered daily.</p>
             <p className="text-black">Espresso shots &amp; event orders.</p>
             <p className="text-cream text-sm ml-1">CAKE IN A CAN</p>
