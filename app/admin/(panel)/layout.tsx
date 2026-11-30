@@ -1,6 +1,6 @@
 import AdminShell from "./AdminShell";
 
-/** Every admin page except /admin/login sits behind the admin check. */
+/** Every admin page sits behind the admin check (staff log in at /wholesale/login). */
 export default function AdminPanelLayout({ children }: { children: React.ReactNode }) {
   return <AdminShell>{children}</AdminShell>;
 }

@@ -9,7 +9,7 @@ import { useAuth } from "@/context/AuthContext";
 import { SpiralMark } from "@/app/components/Logo";
 
 export default function WholesaleLoginPage() {
-  const { login } = useAuth();
+  const { login, logout } = useAuth();
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -20,8 +20,14 @@ export default function WholesaleLoginPage() {
     e.preventDefault();
     const { user, error: err } = await login(email, password);
     if (!user) return setError(err ?? "Invalid email or password");
-    if (user.role !== "wholesale" && user.role !== "admin") return setError("This account isn't a wholesale partner yet.");
-    router.push(user.role === "admin" ? "/admin" : "/wholesale");
+    if (user.role !== "wholesale" && user.role !== "admin") {
+      await logout();
+      return setError("This account isn't a wholesale partner or staff account.");
+    }
+    // Admins (staff) log in here too and go to the dashboard, or back to the admin page that sent them here
+    const next = new URLSearchParams(window.location.search).get("next") ?? "";
+    if (user.role === "admin") router.push(next.startsWith("/admin") ? next : "/admin");
+    else router.push("/wholesale");
   }
 
   return (
@@ -42,7 +48,7 @@ export default function WholesaleLoginPage() {
             </Link>
           </div>
           <h1 className="text-[32px] mt-8">Wholesale</h1>
-          <p className="text-black/60">Partner portal</p>
+          <p className="text-black/60">Partner &amp; staff portal</p>
 
           <label className="mt-8 h-10 bg-white/40 rounded-full flex items-center gap-3 px-3">
             <PiAt className="text-xl shrink-0" aria-hidden="true" />

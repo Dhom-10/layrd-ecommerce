@@ -44,7 +44,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
   const [search, setSearch] = useState("");
 
   useEffect(() => {
-    if (ready && user?.role !== "admin") router.replace(`/admin/login?next=${encodeURIComponent(pathname)}`);
+    if (ready && user?.role !== "admin") router.replace(`/wholesale/login?next=${encodeURIComponent(pathname)}`);
   }, [ready, user, router, pathname]);
 
   if (!ready || user?.role !== "admin") {
@@ -92,7 +92,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
         <button
           onClick={async () => {
             await logout();
-            router.push("/admin/login");
+            router.push("/wholesale/login");
           }}
           className="flex items-center gap-5 font-montserrat text-sm tracking-[0.1em] text-red-500"
         >

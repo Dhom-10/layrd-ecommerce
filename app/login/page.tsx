@@ -24,7 +24,7 @@ export default function LoginPage() {
     if (user) {
       setMessage(`Welcome, ${user.name}`);
       // The customer login always leads back into the shop (or the page that sent them here).
-      // Staff use /admin/login and partners use /wholesale/login.
+      // Staff (admins) and wholesale partners log in at /wholesale/login.
       const next = new URLSearchParams(window.location.search).get("next") ?? "";
       const safe = next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/admin") && !next.startsWith("/wholesale");
       router.push(safe ? next : "/home");

@@ -28,8 +28,8 @@ Open http://localhost:3000.
 | `/about`, `/event-ordering`, `/privacy`, `/contact` | Info pages |
 
 ### Admin (`/admin`)
-Staff log in at `/admin/login` (admin accounts only). The customer login (`/login`) always leads back to the shop,
-and partners use `/wholesale/login`.
+Staff and wholesale partners both log in at `/wholesale/login`: admins go to the dashboard, partners to the portal.
+The customer login (`/login`) always leads back to the shop.
 
 Dashboard, Products (+ full **Edit Product** page with photo upload, per-size prices, allergens, visibility),
 Bundles, **Upcoming Releases** (`/admin/releases`, drop calendar), Orders, Customers, Promotions (coupons + events),
