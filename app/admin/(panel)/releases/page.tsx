@@ -1,9 +1,11 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { PiCaretLeft, PiCaretRight, PiCheckSquare, PiSquare, PiPencilSimple, PiTrash, PiX } from "react-icons/pi";
+import { PiCaretLeft, PiCaretRight, PiCheckSquare, PiSquare, PiPencilSimple, PiTrash, PiUploadSimple, PiX } from "react-icons/pi";
 import { useAdmin } from "@/context/AdminContext";
+import { supabase } from "@/lib/supabase";
+import { friendlyError } from "@/lib/mappers";
 import { DISTRIBUTION, MARKETING, Release, formatRelease, useReleases } from "@/lib/useReleases";
 import { ButtonGold, DarkInput, Panel } from "../ui";
 
@@ -80,6 +82,23 @@ export default function ReleasesPage() {
   const [offset, setOffset] = useState(0);
   const [form, setForm] = useState<ReturnType<typeof blank> | null>(null);
   const [formError, setFormError] = useState("");
+  const [uploading, setUploading] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  // Upload a photo from the admin's computer to Storage and use its public URL.
+  async function uploadImage(file: File) {
+    if (!/^image\/(jpeg|png|webp)$/.test(file.type)) return setFormError("Use a JPG, PNG or WebP image.");
+    if (file.size > 5 * 1024 * 1024) return setFormError("Image must be under 5 MB.");
+    setUploading(true);
+    setFormError("");
+    const ext = file.name.split(".").pop()?.toLowerCase() ?? "jpg";
+    const path = `releases/${Date.now()}.${ext}`;
+    const { error } = await supabase.storage.from("product-images").upload(path, file, { contentType: file.type });
+    setUploading(false);
+    if (error) return setFormError(friendlyError(error.message));
+    const url = supabase.storage.from("product-images").getPublicUrl(path).data.publicUrl;
+    setForm((f) => (f ? { ...f, image_url: url } : f));
+  }
 
   const marked = useMemo(
     () =>
@@ -211,21 +230,49 @@ export default function ReleasesPage() {
                 Quantities / details (separate lines with “ · ”)
                 <DarkInput value={form.details} onChange={(e) => setForm({ ...form, details: e.target.value })} placeholder="50ml - 500 units · 100ml - 500 units" />
               </label>
-              <label className="block text-sm">
-                Image
-                <select
-                  value={form.image_url ?? ""}
-                  onChange={(e) => setForm({ ...form, image_url: e.target.value })}
-                  className="w-full h-10 bg-[#2a2a2a] border border-cookie rounded-sm px-3 font-serif text-sm"
-                >
-                  <option value="">No image</option>
-                  {Array.from(new Set([...(form.image_url ? [form.image_url] : []), "/images/pistachio-tiramisu.jpg", "/images/espresso-pouches.jpg", ...images])).map((src) => (
-                    <option key={src} value={src}>
-                      {src.split("/").pop()}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <div className="text-sm">
+                <label htmlFor="release-image">Image</label>
+                <div className="flex gap-2">
+                  <select
+                    id="release-image"
+                    value={form.image_url ?? ""}
+                    onChange={(e) => setForm({ ...form, image_url: e.target.value })}
+                    className="flex-1 min-w-0 h-10 bg-[#2a2a2a] border border-cookie rounded-sm px-3 font-serif text-sm"
+                  >
+                    <option value="">No image</option>
+                    {Array.from(new Set([...(form.image_url ? [form.image_url] : []), "/images/pistachio-tiramisu.jpg", "/images/espresso-pouches.jpg", ...images])).map((src) => (
+                      <option key={src} value={src}>
+                        {src.split("/").pop()}
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    type="button"
+                    onClick={() => fileRef.current?.click()}
+                    disabled={uploading}
+                    className="h-10 px-4 border border-cookie rounded-sm flex items-center gap-2 disabled:opacity-50"
+                  >
+                    <PiUploadSimple />
+                    {uploading ? "Uploading…" : "Upload"}
+                  </button>
+                  <input
+                    ref={fileRef}
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    className="hidden"
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      if (f) uploadImage(f);
+                      e.target.value = "";
+                    }}
+                  />
+                </div>
+                {form.image_url && (
+                  // eslint-disable-next-line @next/next/no-img-element -- admin preview of local or uploaded image
+                  <img src={form.image_url} alt="Release preview" className="mt-2 h-28 w-full object-cover rounded-sm" />
+                )}
+                <p className="mt-1 text-xs opacity-60">JPG, PNG or WebP, up to 5 MB.</p>
+              </div>
               <div className="flex flex-wrap gap-10">
                 <Checks
                   title="Distribution"
@@ -241,7 +288,7 @@ export default function ReleasesPage() {
                 />
               </div>
               {formError && <p className="text-red-400 text-sm">{formError}</p>}
-              <ButtonGold type="submit" className="w-full">
+              <ButtonGold type="submit" className="w-full" disabled={uploading}>
                 Save drop
               </ButtonGold>
             </form>
