@@ -200,7 +200,8 @@ begin
   if not public.is_admin() then raise exception 'Admins only' using errcode = '42501'; end if;
   return query select * from public.products order by added_order;
 end $$;
-revoke execute on function public.admin_products() from anon;
+revoke execute on function public.admin_products() from public, anon;
+grant execute on function public.admin_products() to authenticated;
 
 -- ---------- expenses ----------
 create table if not exists public.expenses (
