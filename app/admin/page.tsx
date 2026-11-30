@@ -7,9 +7,12 @@ import { LOW_STOCK } from "@/lib/adminData";
 import { PageTitle, Panel } from "./ui";
 import DashboardStats from "./DashboardStats";
 import OrdersTable from "./OrdersTable";
+import { useReleases } from "@/lib/useReleases";
 
 export default function AdminDashboard() {
   const { orders, products, loading, error } = useAdmin();
+  const { upcoming } = useReleases();
+  const nextDrop = upcoming[0];
   const low = products.filter((p) => p.visible && p.stock <= (p.lowStockAlert ?? LOW_STOCK));
   const unpaid = orders.filter((o) => o.paymentStatus === "unpaid" && o.status !== "Refunded");
   const alerts = [
@@ -19,7 +22,17 @@ export default function AdminDashboard() {
     ...(low.length
       ? [{ id: "low", title: "Low stock", body: low.map((p) => `${p.name} (${p.stock} left)`).join(", ") + " — below the threshold.", ago: "now", tone: "info", href: "/admin/products" }]
       : []),
-    { id: "event", title: "Next drop", body: "Pistachio Tiramisu launches Aug 01. Review the event and coupon.", ago: "", tone: "warning", href: "/admin/promotions?tab=events" },
+    // The next drop comes from Upcoming Releases (it used to be fixed text)
+    ...(nextDrop
+      ? [{
+          id: "drop",
+          title: "Next drop",
+          body: `${nextDrop.name} launches ${new Date(nextDrop.release_at).toLocaleDateString("en-CA", { month: "short", day: "2-digit", timeZone: "America/Edmonton" })}. Check the distribution and marketing plan.`,
+          ago: "",
+          tone: "warning",
+          href: "/admin/releases",
+        }]
+      : []),
   ];
 
   return (
@@ -58,6 +71,7 @@ export default function AdminDashboard() {
                 </Link>
               </li>
             ))}
+            {!alerts.length && <li className="font-serif text-sm italic px-1">Nothing needs your attention right now.</li>}
           </ul>
         </Panel>
       </div>
