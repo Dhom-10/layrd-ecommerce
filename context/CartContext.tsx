@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState, ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useState, ReactNode } from "react";
 import { CartItem, Product } from "@/types/models";
 import { supabase } from "@/lib/supabase";
 import { friendlyError, PUBLIC_PRODUCT_COLUMNS, ProductRow, rowToProduct } from "@/lib/mappers";
@@ -19,6 +19,9 @@ interface CartContextType {
   applyPromo: (code: string) => Promise<string | null>;
   removePromo: () => void;
   getDiscount: () => number;
+  /** The last thing added, so the header can show a "added to cart" toast. */
+  lastAdded: { product: Product; quantity: number; variant?: string; at: number } | null;
+  dismissLastAdded: () => void;
 }
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
@@ -33,6 +36,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const [promoCode, setPromoCode] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [discount, setDiscount] = useState(0);
+  const [lastAdded, setLastAdded] = useState<CartContextType["lastAdded"]>(null);
+  const dismissLastAdded = useCallback(() => setLastAdded(null), []);
 
   // Load saved cart once in the browser (localStorage isn't available during server rendering,
   // so this has to happen after mount).
@@ -102,6 +107,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }, [promoCode, subtotalKey]);
 
   function addItem(product: Product, quantity = 1, variant?: string) {
+    setLastAdded({ product, quantity, variant, at: Date.now() });
     setItems((prev) => {
       const existing = prev.find((i) => sameLine(i, product.productID, variant));
       if (existing) {
@@ -176,6 +182,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
         applyPromo,
         removePromo,
         getDiscount,
+        lastAdded,
+        dismissLastAdded,
       }}
     >
       {children}
