@@ -2,13 +2,17 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { PiPercent, PiPackage, PiStorefront, PiArrowsClockwise, PiChatCircleText, PiArrowRight } from "react-icons/pi";
 import { useAuth } from "@/context/AuthContext";
+import { Switch } from "@/app/admin/(panel)/ui";
 import { wholesaleTiers, money } from "@/lib/adminData";
 import { tierFor, useWholesaleCatalog, useWholesaleOrders } from "@/lib/wholesale";
 
-const card = "bg-[#3f3f3f] border border-gold/70 rounded-sm p-6";
-const field = "w-full h-10 bg-white/25 rounded-full px-5 text-sm outline-none placeholder:text-white/80";
-const goldBtn = "bg-gold text-black text-sm rounded-full px-5 h-10 hover:bg-white transition-colors";
+const card = "bg-adm-surface border border-adm-line rounded-xl p-6 transition-all duration-300 hover:border-cookie/40 hover:shadow-[0_12px_30px_-18px_rgba(201,142,85,0.5)]";
+const field = "w-full h-10 bg-adm-bg border border-adm-line-strong rounded-md px-3 text-sm text-adm-fg outline-none placeholder:text-adm-muted focus:border-cookie focus:ring-2 focus:ring-cookie/25 transition-colors";
+const goldBtn = "group bg-cookie text-black text-sm font-medium rounded-md px-5 h-10 hover:bg-cream transition-colors";
+const cardTitle = "flex items-center gap-2 font-sans font-semibold text-sm tracking-[0.15em] uppercase text-adm-title";
+const iconChip = "size-8 rounded-lg bg-cookie/15 text-adm-accent flex items-center justify-center text-lg";
 
 export default function WholesaleDashboard() {
   const { user } = useAuth();
@@ -35,18 +39,18 @@ export default function WholesaleDashboard() {
 
   return (
     <>
-      <h1 className="text-gold text-3xl md:text-[32px] tracking-[0.05em]">Welcome back, {user?.company ?? user?.name}</h1>
-      <p className="text-sm mt-1">Your wholesale hub — pricing, catalogue and orders in one place.</p>
+      <h1 className="font-sans font-semibold text-2xl md:text-[26px] tracking-[0.18em] uppercase text-adm-title">Welcome back, {user?.company ?? user?.name}</h1>
+      <p className="font-serif italic text-base md:text-lg text-adm-muted mt-1">Your wholesale hub — pricing, catalogue and orders in one place.</p>
 
-      <div className="grid grid-cols-[minmax(0,1fr)] md:grid-cols-2 xl:grid-cols-3 gap-6 mt-10">
+      <div className="grid grid-cols-[minmax(0,1fr)] md:grid-cols-2 xl:grid-cols-3 gap-6 mt-8">
         <section className={card}>
-          <h2 className="text-gold">Volume discounts</h2>
-          <p className="text-xs">Applied to your monthly invoice · {monthly} cans ordered this month</p>
-          <ul className="mt-6 space-y-5">
+          <h2 className={cardTitle}><span className={iconChip} aria-hidden="true"><PiPercent /></span>Volume discounts</h2>
+          <p className="text-xs text-adm-muted mt-2">Applied to your monthly invoice · {monthly} cans ordered this month</p>
+          <ul className="mt-5 space-y-2.5">
             {wholesaleTiers.map((t) => (
               <li
                 key={t.tier}
-                className={`h-10 bg-white/20 rounded-full px-4 flex justify-between items-center text-sm ${current?.tier === t.tier ? "text-gold ring-1 ring-gold" : ""}`}
+                className={`h-11 rounded-lg px-4 flex justify-between items-center text-sm transition-colors ${current?.tier === t.tier ? "bg-cookie/15 text-adm-accent ring-1 ring-cookie/60 font-medium" : "bg-adm-raised/60"}`}
               >
                 <span>{t.tier}</span>
                 <span>{t.min}+ cans</span>
@@ -57,8 +61,8 @@ export default function WholesaleDashboard() {
         </section>
 
         <section className={card}>
-          <h2 className="text-gold">One-time bulk order</h2>
-          <p className="text-xs">Minimum 50 cans per request</p>
+          <h2 className={cardTitle}><span className={iconChip} aria-hidden="true"><PiPackage /></span>One-time bulk order</h2>
+          <p className="text-xs text-adm-muted mt-2">Minimum 50 cans per request</p>
           <form
             className="mt-6 space-y-4"
             onSubmit={async (e) => {
@@ -76,18 +80,19 @@ export default function WholesaleDashboard() {
             </label>
             <label className="block">
               <span className="sr-only">Flavour</span>
-              <select value={flavour} onChange={(e) => setFlavour(e.target.value)} className={`${field} appearance-none`} aria-label="Flavour">
+              <select value={flavour} onChange={(e) => setFlavour(e.target.value)} className={field} aria-label="Flavour">
                 {["Mixed", ...catalog.map((p) => p.name)].map((f) => (
-                  <option key={f} className="text-black">
+                  <option key={f}>
                     {f}
                   </option>
                 ))}
               </select>
             </label>
-            <p className="text-[11px] text-center">
-              Estimated {money(estimate)} at partner pricing (before tax)
-            </p>
-            {quoteMsg && <p className="text-xs text-gold">{quoteMsg}</p>}
+            <div className="rounded-lg bg-cookie/10 border border-dashed border-cookie/40 px-3 py-2 flex justify-between items-center">
+              <span className="text-[11px] text-adm-muted">Estimate at partner pricing (before tax)</span>
+              <span key={estimate} className="store-toast font-sans font-semibold text-adm-accent tabular-nums">{money(estimate)}</span>
+            </div>
+            {quoteMsg && <p className="rounded-lg bg-cookie/10 px-3 py-2 text-xs text-adm-accent">{quoteMsg}</p>}
             <div className="flex justify-end">
               <button type="submit" disabled={busy} className={`${goldBtn} disabled:opacity-50`}>
                 {busy ? "Placing…" : "Place bulk order"}
@@ -97,18 +102,18 @@ export default function WholesaleDashboard() {
         </section>
 
         <section className={card}>
-          <h2 className="text-gold text-sm">Product catalog</h2>
-          <p className="text-xs">Wholesale unit pricing</p>
+          <h2 className={cardTitle}><span className={iconChip} aria-hidden="true"><PiStorefront /></span>Product catalog</h2>
+          <p className="text-xs text-adm-muted mt-2">Wholesale unit pricing</p>
           <ul className="mt-5 space-y-4 text-xs">
             {catalog.slice(0, 3).map((p) => (
-              <li key={p.id} className="h-10 bg-white/20 rounded-full px-4 flex justify-between items-center">
-                {p.name} <span className="text-gold">{money(p.wholesale_price)} / unit</span>
+              <li key={p.id} className="h-11 bg-adm-raised/60 rounded-lg px-4 flex justify-between items-center hover:bg-adm-raised transition-colors">
+                {p.name} <span className="text-adm-accent font-medium">{money(p.wholesale_price)} / unit</span>
               </li>
             ))}
           </ul>
           <div className="flex justify-end mt-6">
-            <Link href="/wholesale/catalog" className={`${goldBtn} flex items-center`}>
-              View full catalog
+            <Link href="/wholesale/catalog" className={`${goldBtn} flex items-center gap-2`}>
+              View full catalog <PiArrowRight className="transition-transform group-hover:translate-x-1" aria-hidden="true" />
             </Link>
           </div>
         </section>
@@ -116,24 +121,16 @@ export default function WholesaleDashboard() {
 
       <div className="grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[1.5fr_1fr] gap-6 mt-8">
         <section className={card}>
-          <h2 className="text-gold text-2xl md:text-3xl tracking-wider">Recurring order</h2>
-          <p className="text-sm">Runs automatically at your tier pricing</p>
-          <div className="mt-5 h-10 bg-white/20 rounded-full px-4 flex justify-between items-center text-sm">
+          <h2 className={cardTitle}><span className={iconChip} aria-hidden="true"><PiArrowsClockwise /></span>Recurring order</h2>
+          <p className="text-sm text-adm-muted mt-2">Runs automatically at your tier pricing</p>
+          <div className="mt-5 h-12 bg-adm-raised/60 rounded-lg px-4 flex justify-between items-center text-sm">
             <span>Every 2 weeks · Tuesdays</span>
             <span className="flex items-center gap-4">
-              <span className="text-gold hidden sm:inline">{recurring ? "Next: Tuesday" : "Paused"}</span>
-              <button
-                role="switch"
-                aria-checked={recurring}
-                aria-label="Recurring order active"
-                onClick={() => setRecurring((r) => !r)}
-                className={`w-10 h-6 rounded-full relative ${recurring ? "bg-gold" : "bg-white/30"}`}
-              >
-                <span className={`absolute top-1 size-4 rounded-full bg-white transition-all ${recurring ? "left-5" : "left-1"}`} />
-              </button>
+              <span className={`hidden sm:inline ${recurring ? "text-adm-accent" : "text-adm-muted"}`}>{recurring ? "Next: Tuesday" : "Paused"}</span>
+              <Switch on={recurring} onChange={setRecurring} label="Recurring order active" />
             </span>
           </div>
-          <p className="text-sm mt-5">150 cans · Tiramisu, Strawberry, Espresso · Deliver to {user?.address || "your address"}</p>
+          <p className="text-sm mt-5 text-adm-fg/85">150 cans · Tiramisu, Strawberry, Espresso · Deliver to {user?.address || "your address"}</p>
           <div className="flex justify-end mt-6">
             <Link href="/wholesale/settings" className={`${goldBtn} flex items-center text-xs`}>
               Edit schedule
@@ -142,13 +139,13 @@ export default function WholesaleDashboard() {
         </section>
 
         <section className={card}>
-          <h2 className="text-gold text-sm">Priority contact</h2>
-          <p className="text-sm">Direct line to LÄYRD admin</p>
+          <h2 className={cardTitle}><span className={iconChip} aria-hidden="true"><PiChatCircleText /></span>Priority contact</h2>
+          <p className="text-sm text-adm-muted mt-2">Direct line to LÄYRD admin</p>
           <div className="flex items-center gap-4 mt-5">
-            <span className="size-10 rounded-full bg-black text-white flex items-center justify-center text-xl">A</span>
+            <span className="size-11 rounded-full bg-cookie text-black font-sans font-semibold flex items-center justify-center text-xl">L</span>
             <div>
-              <p className="text-gold text-xl">LÄYRD Team</p>
-              <p className="text-xs">Owner · replies within 2h</p>
+              <p className="font-sans font-semibold text-adm-title">LÄYRD Team</p>
+              <p className="text-xs text-adm-muted flex items-center gap-1.5"><span className="size-1.5 rounded-full bg-green-500 animate-pulse" aria-hidden="true" />Owner · replies within 2h</p>
             </div>
           </div>
           <form
@@ -161,10 +158,10 @@ export default function WholesaleDashboard() {
             }}
           >
             <input value={message} onChange={(e) => setMessage(e.target.value)} placeholder="Message admin" aria-label="Message admin" className={field} />
-            {sent && <p className="text-xs text-gold mt-2">Message sent ✓</p>}
+            {sent && <p className="text-xs text-green-500 mt-2">Message sent ✓</p>}
             <div className="flex justify-end mt-5">
-              <button type="submit" className={`${goldBtn} px-10`}>
-                SEND
+              <button type="submit" className={`${goldBtn} px-8`}>
+                Send
               </button>
             </div>
           </form>

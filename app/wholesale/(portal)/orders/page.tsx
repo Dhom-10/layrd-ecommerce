@@ -4,6 +4,7 @@ import { useState } from "react";
 import { PiMoney, PiTote, PiPackage, PiReceipt } from "react-icons/pi";
 import { formatDate, money } from "@/lib/adminData";
 import { useWholesaleOrders } from "@/lib/wholesale";
+import { Panel, Segmented, StatCard, Td, Th } from "@/app/admin/(panel)/ui";
 
 const label = (s: string) => s.replace(/_/g, " ").replace(/^\w/, (c) => c.toUpperCase());
 
@@ -17,70 +18,87 @@ export default function WholesaleOrders() {
     { label: "Units ordered", value: String(orders.reduce((n, o) => n + o.cans, 0)), icon: PiPackage },
     { label: "To invoice", value: String(orders.filter((o) => o.paymentStatus === "unpaid").length), icon: PiReceipt },
   ];
-  const statusColor: Record<string, string> = {
-    processing: "text-gold",
-    out_for_delivery: "underline font-semibold",
-    delivered: "font-semibold text-white/80",
-    pending_payment: "text-red-400",
-    cancelled: "text-white/50",
+  const statusColor: Record<string, { pill: string; dot: string }> = {
+    processing: { pill: "bg-cookie/15 text-adm-accent", dot: "bg-cookie" },
+    out_for_delivery: { pill: "bg-sky-500/15 text-sky-500", dot: "bg-sky-500" },
+    delivered: { pill: "bg-green-500/15 text-green-500", dot: "bg-green-500" },
+    pending_payment: { pill: "bg-red-500/15 text-red-500", dot: "bg-red-500" },
+    cancelled: { pill: "bg-adm-raised text-adm-muted line-through", dot: "bg-adm-muted" },
   };
 
   return (
     <>
-      <h1 className="text-gold text-3xl tracking-[0.1em] font-semibold">Order history</h1>
-      <div className="flex gap-8 md:gap-20 mt-6 md:ml-10 text-lg tracking-wider" role="tablist">
-        {(["All", "Paid", "Awaiting payment"] as const).map((t) => (
-          <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className={tab === t ? "text-gold underline underline-offset-4" : ""}>
-            {t}
-          </button>
-        ))}
-      </div>
+      <h1 className="font-sans font-semibold text-2xl md:text-[26px] tracking-[0.18em] uppercase text-adm-title">Order history</h1>
+      <p className="font-serif italic text-base md:text-lg text-adm-muted mt-1">Every wholesale order and its status</p>
 
-      <div className="grid grid-cols-2 xl:grid-cols-4 gap-4 md:gap-8 mt-10 max-w-5xl mx-auto">
+      <div className="grid grid-cols-2 xl:grid-cols-4 gap-4 md:gap-6 mt-8">
         {stats.map(({ label: l, value, icon: Icon }) => (
-          <div key={l} className="bg-[#3f3f3f] border border-gold/70 rounded-sm p-4">
-            <div className="flex justify-between text-sm font-semibold uppercase">
-              {l} <Icon className="text-2xl" aria-hidden="true" />
-            </div>
-            <p className="text-2xl mt-3">{value}</p>
-          </div>
+          <StatCard
+            key={l}
+            label={l}
+            value={value}
+            icon={<Icon />}
+            active={(l === "To invoice" && tab === "Awaiting payment") || (l === "Total spent" && tab === "Paid")}
+            onClick={
+              l === "To invoice"
+                ? () => setTab((t) => (t === "Awaiting payment" ? "All" : "Awaiting payment"))
+                : l === "Total spent"
+                  ? () => setTab((t) => (t === "Paid" ? "All" : "Paid"))
+                  : undefined
+            }
+          />
         ))}
       </div>
 
-      <div className="relative mt-10 border border-gold/70 overflow-x-auto">
-        <table className="w-full text-sm">
-          <thead className="bg-[#3f3f3f] text-gold">
+      <Panel className="relative mt-6 overflow-hidden">
+        <div className="flex flex-wrap justify-between items-center gap-3 px-5 py-4 border-b border-adm-line">
+          <h2 className="font-sans font-semibold text-sm tracking-[0.15em] uppercase text-adm-title">Orders</h2>
+          <div className="w-full sm:w-80">
+            <Segmented label="Filter orders" options={["All", "Paid", "Awaiting payment"] as const} value={tab} onChange={setTab} />
+          </div>
+        </div>
+        <div className="overflow-x-auto">
+        <table className="w-full">
+          <thead className="bg-adm-raised/50 border-b border-adm-line">
             <tr>
               {["Order ID", "Quantity", "Date", "Status", "Total"].map((h) => (
-                <th key={h} className="text-left font-medium px-6 md:px-10 py-5 whitespace-nowrap">
-                  {h}
-                </th>
+                <Th key={h}>{h}</Th>
               ))}
             </tr>
           </thead>
           <tbody>
             {loading && (
               <tr>
-                <td className="px-10 py-4 italic">Loading…</td>
+                <td colSpan={5} className="px-4 py-2">
+                  <div className="h-10 rounded-md bg-adm-raised animate-pulse" />
+                </td>
               </tr>
             )}
             {!loading && shown.length === 0 && (
               <tr>
-                <td className="px-10 py-4 italic">No orders yet.</td>
+                <td colSpan={5} className="px-4 py-10 text-center font-serif italic text-adm-muted">
+                  No orders here yet.
+                </td>
               </tr>
             )}
             {shown.map((o, i) => (
-              <tr key={o.id} className={i % 2 ? "bg-[#3f3f3f]" : "bg-[#4a4a4a]"}>
-                <td className="px-6 md:px-10 py-4 text-white/70">#{o.orderNumber}</td>
-                <td className="px-6 md:px-10 py-4 text-white/70">{o.cans} units</td>
-                <td className="px-6 md:px-10 py-4 text-white/70 whitespace-nowrap">{formatDate(o.date)}</td>
-                <td className={`px-6 md:px-10 py-4 ${statusColor[o.status] ?? ""}`}>{label(o.status)}</td>
-                <td className="px-6 md:px-10 py-4 text-white/70">{money(o.total)}</td>
+              <tr key={o.id} className={`hover:bg-adm-raised/50 transition-colors ${i ? "border-t border-adm-line" : ""}`}>
+                <Td className="font-montserrat text-xs tracking-wide">#{o.orderNumber}</Td>
+                <Td>{o.cans} units</Td>
+                <Td className="text-adm-muted">{formatDate(o.date)}</Td>
+                <Td>
+                  <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-montserrat text-xs font-medium ${(statusColor[o.status] ?? statusColor.processing).pill}`}>
+                    <span className={`size-1.5 rounded-full ${(statusColor[o.status] ?? statusColor.processing).dot}`} aria-hidden="true" />
+                    {label(o.status)}
+                  </span>
+                </Td>
+                <Td className="font-semibold tabular-nums">{money(o.total)}</Td>
               </tr>
             ))}
           </tbody>
         </table>
-      </div>
+        </div>
+      </Panel>
     </>
   );
 }

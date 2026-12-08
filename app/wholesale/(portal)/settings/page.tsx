@@ -6,6 +6,7 @@ import { useAuth } from "@/context/AuthContext";
 import { supabase } from "@/lib/supabase";
 import { friendlyError } from "@/lib/mappers";
 import ChangePassword from "@/app/components/ChangePassword";
+import { Switch } from "@/app/admin/(panel)/ui";
 
 /** Wholesale "Account settings" (Figma: Wholesale Settings) — saved to the partner's profile in Supabase. */
 
@@ -21,23 +22,14 @@ const TABS: { key: Tab; label: string }[] = [
   { key: "security", label: "Security" },
 ];
 
-const field = "mt-2 w-full h-10 bg-white/25 rounded-full px-5 font-serif text-sm outline-none focus:ring-1 focus:ring-gold";
-const fieldLabel = "block text-[11px] font-semibold tracking-[0.15em] uppercase";
+const field = "mt-1.5 w-full h-10 bg-adm-bg border border-adm-line-strong rounded-md px-3 font-serif text-sm normal-case tracking-normal text-adm-fg outline-none focus:border-cookie focus:ring-2 focus:ring-cookie/25 transition-colors";
+const fieldLabel = "block font-montserrat text-[11px] font-medium tracking-[0.15em] uppercase text-adm-muted";
 
 function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label: string }) {
   return (
-    <div className="h-10 bg-white/25 rounded-full px-5 flex items-center justify-between font-serif text-sm">
+    <div className="h-12 rounded-lg border border-adm-line px-4 flex items-center justify-between font-serif text-sm normal-case tracking-normal text-adm-fg">
       {label}
-      <button
-        type="button"
-        role="switch"
-        aria-checked={on}
-        aria-label={label}
-        onClick={() => onChange(!on)}
-        className={`w-12 h-6 rounded-full relative transition-colors ${on ? "bg-gold" : "bg-white/30"}`}
-      >
-        <span className={`absolute top-1 size-4 rounded-full bg-white transition-all ${on ? "left-7" : "left-1"}`} />
-      </button>
+      <Switch on={on} onChange={onChange} label={label} />
     </div>
   );
 }
@@ -107,16 +99,18 @@ export default function WholesaleSettings() {
 
   return (
     <>
-      <h1 className="font-montserrat font-semibold text-3xl md:text-[40px] tracking-[0.1em]">Account settings</h1>
+      <h1 className="font-sans font-semibold text-2xl md:text-[26px] tracking-[0.18em] uppercase text-adm-title">Account settings</h1>
+      <p className="font-serif italic text-base md:text-lg text-adm-muted mt-1">Business details, delivery, payment and security</p>
 
       <div className="mt-8 grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[250px_minmax(0,1fr)] gap-6 items-start">
-        <nav className="bg-[#3f3f3f] border border-gold/60 rounded-sm p-4 flex lg:flex-col gap-2 overflow-x-auto" aria-label="Settings sections">
+        <nav className="bg-adm-surface border border-adm-line rounded-xl p-2 flex lg:flex-col gap-1 overflow-x-auto lg:sticky lg:top-24" aria-label="Settings sections">
           {TABS.map((t) => (
             <button
               key={t.key}
               onClick={() => setTab(t.key)}
-              className={`text-left whitespace-nowrap rounded-full px-4 h-9 text-[11px] font-semibold tracking-[0.15em] uppercase ${
-                tab === t.key ? "bg-gold text-white" : "hover:text-gold"
+              aria-current={tab === t.key ? "page" : undefined}
+              className={`text-left whitespace-nowrap rounded-lg px-3 h-10 text-[13px] tracking-wide transition-colors ${
+                tab === t.key ? "bg-cookie/15 text-adm-accent" : "text-adm-muted hover:bg-adm-raised hover:text-adm-fg"
               }`}
             >
               {t.label}
@@ -124,16 +118,16 @@ export default function WholesaleSettings() {
           ))}
         </nav>
 
-        <section className="bg-[#3f3f3f] border border-white/20 rounded-sm p-6 md:p-8">
+        <section className="bg-adm-surface border border-adm-line rounded-xl p-6 md:p-8">
           <div className="flex flex-wrap justify-between items-start gap-4 mb-8">
             <div>
-              <h2 className="text-sm font-semibold tracking-[0.2em] uppercase">{heading}</h2>
-              {tab === "profile" && <p className="font-serif italic text-xs text-white/70 mt-1">This info appears on invoices and deliveries</p>}
+              <h2 className="font-sans font-semibold text-sm tracking-[0.15em] uppercase text-adm-title">{heading}</h2>
+              {tab === "profile" && <p className="font-serif italic text-sm text-adm-muted mt-1">This info appears on invoices and deliveries</p>}
             </div>
             {tab !== "security" && (
               <div className="flex items-center gap-4">
-                {status && <p className={`text-xs ${status.ok ? "text-gold" : "text-red-400"}`}>{status.text}</p>}
-                <button onClick={save} disabled={busy} className="bg-gold text-black rounded-sm px-10 h-9 text-sm tracking-wider disabled:opacity-60">
+                {status && <p className={`rounded-lg px-3 py-1.5 text-xs ${status.ok ? "bg-green-500/10 text-green-500" : "bg-red-500/10 text-red-500"}`}>{status.text}</p>}
+                <button onClick={save} disabled={busy} className="bg-cookie text-black font-medium rounded-md px-6 h-10 text-sm hover:bg-cream transition-colors disabled:opacity-60">
                   {busy ? "Saving…" : "Save Changes"}
                 </button>
               </div>
@@ -173,7 +167,7 @@ export default function WholesaleSettings() {
 
           {tab === "addresses" && (
             <div className="space-y-6">
-              <p className="font-serif text-sm text-white/80">Primary: {profile.address || "not set — add it under Business Profile"}</p>
+              <p className="font-serif text-sm text-adm-muted">Primary: {profile.address || "not set — add it under Business Profile"}</p>
               {addresses.map((a, i) => (
                 <div key={i} className="grid sm:grid-cols-[180px_1fr_auto] gap-4 items-end">
                   <label className={fieldLabel}>
@@ -184,22 +178,22 @@ export default function WholesaleSettings() {
                     Address
                     <input value={a.address} onChange={(e) => setAddresses(addresses.map((x, j) => (j === i ? { ...x, address: e.target.value } : x)))} className={field} />
                   </label>
-                  <button onClick={() => setAddresses(addresses.filter((_, j) => j !== i))} aria-label="Remove address" className="h-10 text-xl hover:text-gold">
+                  <button onClick={() => setAddresses(addresses.filter((_, j) => j !== i))} aria-label="Remove address" className="size-10 rounded-lg flex items-center justify-center text-xl text-adm-muted hover:bg-red-500/15 hover:text-red-500 transition-colors">
                     <PiTrash />
                   </button>
                 </div>
               ))}
-              <button onClick={() => setAddresses([...addresses, { label: "", address: "" }])} className="text-sm text-gold underline">
+              <button onClick={() => setAddresses([...addresses, { label: "", address: "" }])} className="text-sm text-adm-accent hover:underline underline-offset-4">
                 + Add delivery address
               </button>
 
-              <div className="border-t border-white/20 pt-6 grid sm:grid-cols-3 gap-6">
+              <div className="border-t border-adm-line pt-6 grid sm:grid-cols-3 gap-6">
                 <p className={`${fieldLabel} sm:col-span-3`}>Recurring order schedule</p>
                 <label className={fieldLabel}>
                   Every
                   <select value={schedule.every} onChange={(e) => setSchedule({ ...schedule, every: e.target.value })} className={field}>
                     {["week", "2 weeks", "month"].map((v) => (
-                      <option key={v} className="text-black">
+                      <option key={v}>
                         {v}
                       </option>
                     ))}
@@ -209,7 +203,7 @@ export default function WholesaleSettings() {
                   Delivery day
                   <select value={schedule.day} onChange={(e) => setSchedule({ ...schedule, day: e.target.value })} className={field}>
                     {["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"].map((v) => (
-                      <option key={v} className="text-black">
+                      <option key={v}>
                         {v}
                       </option>
                     ))}
@@ -235,10 +229,10 @@ export default function WholesaleSettings() {
                   key={o.key}
                   onClick={() => setPayment(o.key)}
                   aria-pressed={payment === o.key}
-                  className={`w-full text-left rounded-sm border p-4 ${payment === o.key ? "border-gold bg-gold/10" : "border-white/20"}`}
+                  className={`w-full text-left rounded-xl border p-4 transition-all hover:-translate-y-0.5 ${payment === o.key ? "border-cookie bg-cookie/10 shadow-[0_10px_24px_-16px_rgba(201,142,85,0.8)]" : "border-adm-line hover:border-cookie/50"}`}
                 >
-                  <p className="font-semibold tracking-wider">{o.title}</p>
-                  <p className="font-serif text-sm text-white/75 mt-1">{o.text}</p>
+                  <p className="font-semibold tracking-wider flex items-center justify-between">{o.title}<span className={`size-5 rounded-full flex items-center justify-center text-xs ${payment === o.key ? "bg-cookie text-black" : "border border-adm-line-strong"}`}>{payment === o.key ? "✓" : ""}</span></p>
+                  <p className="font-serif text-sm text-adm-muted mt-1">{o.text}</p>
                 </button>
               ))}
             </div>
@@ -246,8 +240,10 @@ export default function WholesaleSettings() {
 
           {tab === "security" && (
             <div className="space-y-6">
-              <p className="font-serif text-sm">Signed in as {user?.email}</p>
-              <ChangePassword dark />
+              <p className="font-serif text-sm text-adm-muted">Signed in as {user?.email}</p>
+              <div className="max-w-sm">
+                <ChangePassword admin />
+              </div>
             </div>
           )}
         </section>
