@@ -5,6 +5,7 @@ import Link from "next/link";
 import { PiCaretDown, PiCheck, PiFunnel, PiX } from "react-icons/pi";
 import { useStoreProducts } from "@/lib/useStoreProducts";
 import ProductCard from "@/app/components/ProductCard";
+import Reveal from "@/app/components/Reveal";
 import { Category, FlavorProfile, Product, SizeOption } from "@/types/models";
 
 const categories: Category[] = ["Cakes", "Coffee", "Bundles", "Limited"];
@@ -73,6 +74,30 @@ export default function Catalog({ initialCategory, query = "" }: { initialCatego
     }
   }, [products, query, selectedCategories, selectedPrices, useCustomPrice, minPrice, maxPrice, selectedSizes, selectedFlavors, sort]);
 
+  const clearAll = () => {
+    setSelectedCategories([]);
+    setSelectedPrices([]);
+    setUseCustomPrice(false);
+    setMinPrice("");
+    setMaxPrice("");
+    setSelectedSizes([]);
+    setSelectedFlavors([]);
+  };
+
+  // Chips for every active filter, each one removable
+  const chips: { label: string; remove: () => void }[] = [
+    ...selectedCategories.map((c) => ({ label: c, remove: () => setSelectedCategories((s) => s.filter((x) => x !== c)) })),
+    ...selectedPrices.map((p) => ({ label: p, remove: () => setSelectedPrices((s) => s.filter((x) => x !== p)) })),
+    ...(useCustomPrice && (minPrice || maxPrice)
+      ? [{ label: `$${minPrice || "0"} – $${maxPrice || "∞"}`, remove: () => { setUseCustomPrice(false); setMinPrice(""); setMaxPrice(""); } }]
+      : []),
+    ...selectedSizes.map((z) => ({ label: z, remove: () => setSelectedSizes((s) => s.filter((x) => x !== z)) })),
+    ...selectedFlavors.map((f) => ({ label: f, remove: () => setSelectedFlavors((s) => s.filter((x) => x !== f)) })),
+  ];
+
+  // How many products have each option (ignores other filters, so counts stay stable)
+  const countBy = (test: (p: Product) => boolean) => products.filter(test).length;
+
   // Rows of 3 with a divider line under each row (as in Figma)
   const rows: Product[][] = [];
   for (let i = 0; i < filtered.length; i += 3) rows.push(filtered.slice(i, i + 3));
@@ -86,16 +111,17 @@ export default function Catalog({ initialCategory, query = "" }: { initialCatego
           <div className="relative">
             <button
               onClick={() => setSortOpen((o) => !o)}
-              className="flex items-center gap-3 md:gap-8 font-serif italic text-base md:text-lg"
+              className="flex items-center gap-3 md:gap-8 font-serif italic text-base md:text-lg hover:text-cookie transition-colors"
               aria-expanded={sortOpen}
             >
               <span>
                 <span className="font-semibold">Sort by:</span> {sortLabels[sort]}
               </span>
-              <PiCaretDown className="text-2xl" />
+              <PiCaretDown className={`text-2xl transition-transform duration-300 ${sortOpen ? "rotate-180" : ""}`} />
             </button>
+            {sortOpen && <button className="fixed inset-0 z-10 cursor-default" aria-label="Close sort menu" onClick={() => setSortOpen(false)} />}
             {sortOpen && (
-              <ul className="absolute right-0 mt-2 w-56 bg-cream text-black border border-black z-20">
+              <ul className="store-toast absolute right-0 mt-2 w-60 bg-cream text-black border border-black z-20 shadow-xl">
                 {(Object.keys(sortLabels) as SortKey[]).map((key) => (
                   <li key={key}>
                     <button
@@ -103,11 +129,12 @@ export default function Catalog({ initialCategory, query = "" }: { initialCatego
                         setSort(key);
                         setSortOpen(false);
                       }}
-                      className={`w-full text-left px-4 py-2 font-serif italic hover:bg-cream-dark ${
-                        sort === key ? "font-semibold" : ""
+                      className={`w-full flex items-center justify-between text-left px-4 py-2.5 font-serif italic hover:bg-cream-dark transition-colors ${
+                        sort === key ? "font-semibold text-choco" : ""
                       }`}
                     >
                       {sortLabels[key]}
+                      {sort === key && <PiCheck aria-hidden="true" />}
                     </button>
                   </li>
                 ))}
@@ -132,11 +159,23 @@ export default function Catalog({ initialCategory, query = "" }: { initialCatego
             filtersOpen ? "fixed inset-y-0 left-0 w-[300px] p-6 block" : "hidden"
           }`}
         >
-          <div className="flex justify-between items-center">
-            <h2 className="font-sans font-semibold text-[32px] tracking-[0.15em] uppercase">Filters</h2>
-            <button className="lg:hidden text-2xl" onClick={() => setFiltersOpen(false)} aria-label="Close filters">
-              <PiX />
-            </button>
+          <div className="flex justify-between items-center gap-3">
+            <h2 className="font-sans font-semibold text-[32px] tracking-[0.15em] uppercase flex items-center gap-3">
+              Filters
+              {chips.length > 0 && (
+                <span className="store-bump min-w-7 h-7 px-2 rounded-full bg-choco text-cream text-sm tracking-normal flex items-center justify-center">{chips.length}</span>
+              )}
+            </h2>
+            <div className="flex items-center gap-3">
+              {chips.length > 0 && (
+                <button onClick={clearAll} className="font-serif italic underline underline-offset-4 hover:text-choco transition-colors">
+                  Clear all
+                </button>
+              )}
+              <button className="lg:hidden text-2xl" onClick={() => setFiltersOpen(false)} aria-label="Close filters">
+                <PiX />
+              </button>
+            </div>
           </div>
           <div className="w-[179px] h-[3px] bg-cookie mt-1" />
 
@@ -145,6 +184,7 @@ export default function Catalog({ initialCategory, query = "" }: { initialCatego
               <Checkbox
                 key={c}
                 label={c}
+                count={countBy((p) => p.category === c)}
                 checked={selectedCategories.includes(c)}
                 onChange={() => setSelectedCategories((s) => toggle(s, c))}
               />
@@ -156,6 +196,7 @@ export default function Catalog({ initialCategory, query = "" }: { initialCatego
               <Checkbox
                 key={r.label}
                 label={r.label}
+                count={countBy((p) => r.test(p.price))}
                 checked={selectedPrices.includes(r.label)}
                 onChange={() => setSelectedPrices((s) => toggle(s, r.label))}
               />
@@ -169,7 +210,7 @@ export default function Catalog({ initialCategory, query = "" }: { initialCatego
                   setUseCustomPrice(true);
                 }}
                 placeholder="Min"
-                className="w-16 h-6 bg-field border border-black rounded-[2px] px-1 font-serif italic text-lg placeholder:text-placeholder outline-none"
+                className="w-16 h-7 bg-field border border-black rounded-[2px] px-1.5 font-serif italic text-lg placeholder:text-placeholder outline-none focus:border-choco focus:ring-2 focus:ring-cookie/40 transition-colors"
               />
               <span className="font-serif italic text-2xl">-</span>
               <input
@@ -179,7 +220,7 @@ export default function Catalog({ initialCategory, query = "" }: { initialCatego
                   setUseCustomPrice(true);
                 }}
                 placeholder="Max"
-                className="w-16 h-6 bg-field border border-black rounded-[2px] px-1 font-serif italic text-lg placeholder:text-placeholder outline-none"
+                className="w-16 h-7 bg-field border border-black rounded-[2px] px-1.5 font-serif italic text-lg placeholder:text-placeholder outline-none focus:border-choco focus:ring-2 focus:ring-cookie/40 transition-colors"
               />
             </div>
           </FilterGroup>
@@ -189,6 +230,7 @@ export default function Catalog({ initialCategory, query = "" }: { initialCatego
               <Checkbox
                 key={s}
                 label={s}
+                count={countBy((p) => p.size === s)}
                 checked={selectedSizes.includes(s)}
                 onChange={() => setSelectedSizes((v) => toggle(v, s))}
               />
@@ -200,6 +242,7 @@ export default function Catalog({ initialCategory, query = "" }: { initialCatego
               <Checkbox
                 key={f}
                 label={f}
+                count={countBy((p) => p.flavors.includes(f))}
                 checked={selectedFlavors.includes(f)}
                 onChange={() => setSelectedFlavors((v) => toggle(v, f))}
               />
@@ -207,7 +250,7 @@ export default function Catalog({ initialCategory, query = "" }: { initialCatego
           </FilterGroup>
           <button
             onClick={() => setFiltersOpen(false)}
-            className="lg:hidden mt-8 w-full h-11 bg-black text-cream btn-label text-sm"
+            className="lg:hidden sticky bottom-0 mt-8 w-full h-11 bg-black text-cream btn-label text-sm hover:bg-choco transition-colors"
           >
             Show {filtered.length} items
           </button>
@@ -215,6 +258,24 @@ export default function Catalog({ initialCategory, query = "" }: { initialCatego
 
         {/* Product grid */}
         <section className="w-full lg:w-[858px]">
+          {chips.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2 mb-4">
+              {chips.map((chip) => (
+                <button
+                  key={chip.label}
+                  onClick={chip.remove}
+                  className="store-toast group inline-flex items-center gap-2 h-8 pl-3 pr-2 border border-black font-serif italic text-sm hover:bg-black hover:text-cream transition-colors"
+                  aria-label={`Remove filter ${chip.label}`}
+                >
+                  {chip.label}
+                  <PiX className="text-xs transition-transform group-hover:rotate-90" aria-hidden="true" />
+                </button>
+              ))}
+              <button onClick={clearAll} className="font-serif italic text-sm underline underline-offset-4 hover:text-choco ml-1">
+                Clear all
+              </button>
+            </div>
+          )}
           <p className="font-serif italic text-sm mb-4">
             Showing {filtered.length} {filtered.length === 1 ? "item" : "items"}
             {query && (
@@ -230,16 +291,8 @@ export default function Catalog({ initialCategory, query = "" }: { initialCatego
             <div className="text-center py-20">
               <p className="heading-italic text-2xl">No treats match these filters.</p>
               <button
-                onClick={() => {
-                  setSelectedCategories([]);
-                  setSelectedPrices([]);
-                  setUseCustomPrice(false);
-                  setMinPrice("");
-                  setMaxPrice("");
-                  setSelectedSizes([]);
-                  setSelectedFlavors([]);
-                }}
-                className="mt-6 underline font-serif italic text-lg"
+                onClick={clearAll}
+                className="mt-6 underline font-serif italic text-lg hover:text-choco"
               >
                 Clear filters
               </button>
@@ -247,8 +300,10 @@ export default function Catalog({ initialCategory, query = "" }: { initialCatego
           )}
           {/* Mobile: simple 2-column grid */}
           <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:hidden">
-            {filtered.map((product) => (
-              <ProductCard key={product.productID} product={product} />
+            {filtered.map((product, i) => (
+              <Reveal key={product.productID} delay={(i % 2) * 100}>
+                <ProductCard product={product} />
+              </Reveal>
             ))}
           </div>
 
@@ -257,8 +312,10 @@ export default function Catalog({ initialCategory, query = "" }: { initialCatego
             {rows.map((row, i) => (
               <div key={i} className="border-b-[3px] border-cookie pb-10 md:pb-[71px] mb-8 md:mb-[45px]">
                 <div className="grid grid-cols-3 gap-6 md:gap-[70px]">
-                  {row.map((product) => (
-                    <ProductCard key={product.productID} product={product} />
+                  {row.map((product, j) => (
+                    <Reveal key={product.productID} delay={j * 100}>
+                      <ProductCard product={product} />
+                    </Reveal>
                   ))}
                 </div>
               </div>
@@ -286,21 +343,26 @@ function CheckboxBox({ checked, onClick }: { checked: boolean; onClick: () => vo
       role="checkbox"
       aria-checked={checked}
       onClick={onClick}
-      className={`size-6 border border-black flex items-center justify-center shrink-0 ${
-        checked ? "bg-black text-cream" : "bg-transparent"
+      className={`size-6 border flex items-center justify-center shrink-0 transition-all duration-200 active:scale-90 ${
+        checked ? "bg-black border-black text-cream" : "bg-transparent border-black group-hover:border-choco group-hover:bg-cream-dark"
       }`}
     >
-      {checked && <PiCheck className="text-base" />}
+      <PiCheck className={`text-base transition-all duration-200 ${checked ? "scale-100 opacity-100" : "scale-50 opacity-0"}`} />
     </button>
   );
 }
 
-function Checkbox({ label, checked, onChange }: { label: string; checked: boolean; onChange: () => void }) {
+function Checkbox({ label, checked, onChange, count }: { label: string; checked: boolean; onChange: () => void; count?: number }) {
   return (
-    <div className="flex items-center gap-3 select-none">
+    <div className="group flex items-center gap-3 select-none">
       <CheckboxBox checked={checked} onClick={onChange} />
-      <button type="button" onClick={onChange} className="font-serif italic text-2xl tracking-[-0.02em] leading-none">
+      <button
+        type="button"
+        onClick={onChange}
+        className={`flex-1 flex items-center justify-between gap-2 font-serif italic text-2xl tracking-[-0.02em] leading-none text-left transition-colors ${checked ? "text-choco" : "group-hover:text-choco"}`}
+      >
         {label}
+        {count !== undefined && <span className="font-sans not-italic text-xs tracking-normal text-black/40">{count}</span>}
       </button>
     </div>
   );
