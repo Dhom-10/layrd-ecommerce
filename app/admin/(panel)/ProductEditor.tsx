@@ -16,7 +16,7 @@ const SHELF_OPTIONS = ["Refrigeration required", "Shelf-stable for 6 months", "B
 const DB_CATEGORY: Record<string, string> = { CA: "cakes", CO: "coffee", BD: "bundles" };
 
 const input =
-  "w-full h-10 bg-[#2a2a2a] border border-cookie rounded-sm px-3 font-serif text-sm text-white outline-none focus:ring-1 focus:ring-cookie";
+  "w-full h-10 bg-adm-bg border border-adm-line-strong rounded-md outline-none focus:border-cookie focus:ring-2 focus:ring-cookie/25 px-3 font-serif text-sm text-white outline-none focus:border-cookie focus:ring-2 focus:ring-cookie/25";
 const label = "block font-sans font-semibold text-sm tracking-[0.12em] uppercase mb-2";
 const sectionTitle = "font-sans font-semibold text-lg tracking-[0.12em] border-b border-white/20 pb-2 mb-5";
 
@@ -30,7 +30,7 @@ function Toggle({ on, onChange, label: text }: { on: boolean; onChange: (v: bool
       onClick={() => onChange(!on)}
       className={`shrink-0 w-9 h-5 rounded-full relative transition-colors ${on ? "bg-cookie" : "bg-white/30"}`}
     >
-      <span className={`absolute top-0.5 size-4 rounded-full bg-white transition-all ${on ? "left-[18px]" : "left-0.5"}`} />
+      <span className={`absolute top-0.5 size-4 rounded-full bg-[#fff] transition-all ${on ? "left-[18px]" : "left-0.5"}`} />
     </button>
   );
 }
@@ -39,7 +39,7 @@ function Chips({ values, onRemove }: { values: string[]; onRemove: (v: string) =
   return (
     <div className="flex flex-wrap gap-2">
       {values.map((v) => (
-        <span key={v} className="inline-flex items-center gap-2 bg-black/60 border border-white/20 rounded-sm px-3 h-8 font-serif text-sm">
+        <span key={v} className="inline-flex items-center gap-2 bg-black/60 border border-white/20 rounded-md px-3 h-8 font-serif text-sm">
           {v}
           <button type="button" onClick={() => onRemove(v)} aria-label={`Remove ${v}`}>
             <PiX />
@@ -215,7 +215,7 @@ function EditorForm({
         &gt; Edit {kind === "bundles" ? "Bundle" : "Product"}
       </p>
       <div className="flex flex-wrap justify-between items-center gap-4 mt-2 mb-8">
-        <h1 className="font-sans font-semibold text-2xl md:text-[28px] tracking-[0.2em] uppercase text-cream">{name || "Untitled"}</h1>
+        <h1 className="font-sans font-semibold text-2xl md:text-[28px] tracking-[0.2em] uppercase text-adm-title">{name || "Untitled"}</h1>
         <div className="flex items-center gap-4">
           {status && <p className={`text-sm ${status.ok ? "text-green-400" : "text-red-400"}`}>{status.text}</p>}
           <ButtonGold onClick={onSave} disabled={busy}>
@@ -397,7 +397,7 @@ function EditorForm({
           <Panel className="p-5">
             <h2 className={sectionTitle}>Media</h2>
             {/* eslint-disable-next-line @next/next/no-img-element -- admin preview of local or uploaded images */}
-            <img src={image} alt={name} className="w-full aspect-[4/3] object-cover rounded-sm" />
+            <img src={image} alt={name} className="w-full aspect-[4/3] object-cover rounded-md" />
             <div className="flex flex-wrap gap-2 mt-3">
               {gallery.map((g) => (
                 <div key={g} className="relative">
@@ -405,7 +405,7 @@ function EditorForm({
                     type="button"
                     onClick={() => setImage(g)}
                     aria-label="Use as main image"
-                    className={`size-14 rounded-sm overflow-hidden border-2 ${g === image ? "border-cookie" : "border-transparent"}`}
+                    className={`size-14 rounded-md overflow-hidden border-2 ${g === image ? "border-cookie" : "border-transparent"}`}
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element -- thumbnail */}
                     <img src={g} alt="" className="size-full object-cover" />
@@ -415,7 +415,7 @@ function EditorForm({
                       type="button"
                       onClick={() => setGallery(gallery.filter((x) => x !== g))}
                       aria-label="Remove image"
-                      className="absolute -top-1.5 -right-1.5 size-5 rounded-full bg-black text-xs flex items-center justify-center"
+                      className="absolute -top-1.5 -right-1.5 size-5 rounded-full bg-black text-[#fff] text-xs flex items-center justify-center"
                     >
                       <PiX />
                     </button>
@@ -426,7 +426,7 @@ function EditorForm({
                 type="button"
                 onClick={() => fileRef.current?.click()}
                 disabled={uploading}
-                className="size-14 rounded-sm border border-white/40 flex flex-col items-center justify-center text-[10px] gap-1"
+                className="size-14 rounded-md border border-white/40 flex flex-col items-center justify-center text-[10px] gap-1"
               >
                 <PiUploadSimple className="text-lg" />
                 {uploading ? "…" : "Upload"}
@@ -452,7 +452,7 @@ function EditorForm({
               { on: featured, set: setFeatured, title: "Highlight on Home Page", text: "Show it in “Our featured collection” on the home page." },
               { on: limited, set: setLimited, title: "Limited Edition", text: "Adds the “Limited” label and an end date for availability." },
             ].map((o) => (
-              <div key={o.title} className="border border-white/20 rounded-sm p-3 mb-3 flex gap-3">
+              <div key={o.title} className="border border-white/20 rounded-md p-3 mb-3 flex gap-3">
                 <Toggle on={o.on} onChange={o.set} label={o.title} />
                 <div>
                   <p className={`font-sans font-semibold text-sm ${o.on && o.title.startsWith("Highlight") ? "text-cookie" : ""}`}>{o.title}</p>

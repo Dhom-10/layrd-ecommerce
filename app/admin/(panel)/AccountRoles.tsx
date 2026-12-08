@@ -52,7 +52,7 @@ export default function AccountRoles() {
       </div>
       <div className="relative overflow-x-auto">
         <table className="w-full">
-          <thead className="bg-[#2a2a2a]">
+          <thead className="bg-adm-raised">
             <tr>
               <Th>E-mail</Th>
               <Th>Name</Th>
@@ -63,7 +63,7 @@ export default function AccountRoles() {
           </thead>
           <tbody>
             {accounts.map((a, i) => (
-              <tr key={a.id} className={i % 2 ? "bg-[#3f3f3f]" : "bg-[#4a4a4a]"}>
+              <tr key={a.id} className={i % 2 ? "bg-adm-surface" : "bg-adm-raised"}>
                 <Td>{a.email}</Td>
                 <Td>{a.full_name ?? "—"}</Td>
                 <Td>{a.business_name ?? "—"}</Td>
@@ -74,7 +74,7 @@ export default function AccountRoles() {
                     disabled={a.id === user?.id}
                     onChange={(e) => setRole(a, e.target.value as Account["role"])}
                     aria-label={`Role for ${a.email}`}
-                    className="bg-[#2a2a2a] border border-cookie/60 rounded-sm px-2 py-1 text-xs disabled:opacity-60"
+                    className="bg-adm-raised border border-adm-line-strong rounded-md px-2 py-1 text-xs disabled:opacity-60"
                   >
                     <option value="customer">Customer</option>
                     <option value="wholesale">Wholesale</option>

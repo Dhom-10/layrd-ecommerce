@@ -3,14 +3,14 @@
 import { useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { PiMagnifyingGlass, PiCalendar, PiClock, PiCalendarX, PiFunnelSimple, PiPencilSimple, PiUploadSimple, PiX } from "react-icons/pi";
+import { PiMagnifyingGlass, PiCalendar, PiClock, PiCalendarCheck, PiFunnelSimple, PiPencilSimple, PiUploadSimple, PiX, PiPlus, PiMinus, PiArrowUpRight } from "react-icons/pi";
 import { useAdmin } from "@/context/AdminContext";
 import { supabase } from "@/lib/supabase";
 import { friendlyError } from "@/lib/mappers";
 import { LOW_STOCK, money } from "@/lib/adminData";
 import { formatRelease, useReleases } from "@/lib/useReleases";
 import { Category, Product } from "@/types/models";
-import { ButtonGold, DarkInput, PageTitle, Panel, Pill, Td, Th } from "./ui";
+import { ButtonGold, DarkInput, PageTitle, Panel, Pill, Switch, Td, Th } from "./ui";
 
 type StockFilter = "All" | "In Stock" | "Low Stock" | "Out of Stock" | "Hidden";
 
@@ -36,6 +36,7 @@ export default function ProductManager({ mode, startOpen = false }: { mode: "pro
   const { upcoming } = useReleases();
   const next = upcoming[0];
   const [editing, setEditing] = useState<Product | null>(startOpen ? blankProduct(mode) : null);
+  const [nowMs] = useState(() => Date.now());
 
   const all = useMemo(
     () =>
@@ -59,56 +60,81 @@ export default function ProductManager({ mode, startOpen = false }: { mode: "pro
     return true;
   });
 
+  const statusFilters: StockFilter[] = ["All", "In Stock", "Low Stock", "Out of Stock", "Hidden"];
+  const filterCount = (f: StockFilter) =>
+    f === "All"
+      ? all.length
+      : f === "In Stock"
+        ? all.filter((p) => p.visible && p.stock > (p.lowStockAlert ?? LOW_STOCK)).length
+        : f === "Low Stock"
+          ? all.filter((p) => p.visible && p.stock > 0 && p.stock <= (p.lowStockAlert ?? LOW_STOCK)).length
+          : f === "Out of Stock"
+            ? all.filter((p) => p.stock === 0).length
+            : all.filter((p) => !p.visible).length;
+  const daysToNext = next ? Math.max(0, Math.ceil((new Date(next.release_at).getTime() - nowMs) / 86_400_000)) : null;
+
   return (
     <>
       <PageTitle
-        title={mode === "bundles" ? "Bundles" : "Product Catalog"}
+        title={mode === "bundles" ? "Bundles" : "Product catalog"}
         subtitle={
           mode === "bundles"
             ? "Create and manage product collections and pricing tiers"
             : "Manage inventory, monitor stock levels, and coordinate upcoming releases."
         }
-        actions={<ButtonGold onClick={() => setEditing(blankProduct(mode))}>+ Add {mode === "bundles" ? "Bundle" : "Product"}</ButtonGold>}
+        actions={
+          <ButtonGold onClick={() => setEditing(blankProduct(mode))} className="inline-flex items-center gap-2">
+            <PiPlus aria-hidden="true" /> Add {mode === "bundles" ? "bundle" : "product"}
+          </ButtonGold>
+        }
       />
 
-      <div className="grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[205px_1fr] gap-6">
+      <div className="grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[230px_minmax(0,1fr)] gap-6">
         {/* Categories sidebar */}
-        <Panel className="p-4 h-fit">
-          <p className="flex items-center gap-3 font-montserrat text-lg tracking-wider">
+        <Panel className="p-4 h-fit lg:sticky lg:top-24">
+          <p className="flex items-center gap-2 font-sans font-semibold text-sm tracking-[0.15em] uppercase text-adm-title">
             <PiFunnelSimple aria-hidden="true" /> Categories
           </p>
-          {(["VISIBLE", "HIDDEN / DRAFTS"] as const).map((group, gi) => (
-            <div key={group} className={gi ? "border-t border-white/20 mt-4 pt-4" : "mt-4"}>
-              <p className="font-serif text-white/80">{group}</p>
-              {categories.map((c) => (
-                <button
-                  key={c}
-                  onClick={() => {
-                    setCategory(category === c ? "All" : c);
-                    setStockFilter(gi ? "Hidden" : "All");
-                  }}
-                  className={`w-full flex justify-between items-center pl-3 py-1 font-serif text-lg underline ${category === c ? "text-cookie" : ""}`}
-                >
-                  {c}
-                  <span className="size-6 rounded-full bg-white/15 text-sm flex items-center justify-center no-underline">
-                    {counts(gi === 0, c)}
-                  </span>
-                </button>
-              ))}
+          {(["Visible", "Hidden / drafts"] as const).map((group, gi) => (
+            <div key={group} className={gi ? "border-t border-adm-line mt-4 pt-4" : "mt-4"}>
+              <p className="font-montserrat text-[11px] uppercase tracking-[0.15em] text-adm-muted px-2 mb-1">{group}</p>
+              {categories.map((c) => {
+                const on = category === c && (gi ? stockFilter === "Hidden" : stockFilter !== "Hidden");
+                return (
+                  <button
+                    key={c}
+                    onClick={() => {
+                      setCategory(on ? "All" : c);
+                      setStockFilter(gi && !on ? "Hidden" : "All");
+                    }}
+                    aria-pressed={on}
+                    className={`w-full flex justify-between items-center h-9 px-2 rounded-lg font-montserrat text-sm transition-colors ${
+                      on ? "bg-cookie/15 text-adm-accent" : "text-adm-fg/85 hover:bg-adm-raised"
+                    }`}
+                  >
+                    {c}
+                    <span className={`min-w-6 h-6 px-1.5 rounded-full text-xs flex items-center justify-center tabular-nums ${on ? "bg-cookie text-black" : "bg-adm-raised text-adm-muted"}`}>
+                      {counts(gi === 0, c)}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
           ))}
-          <div className="border-t border-white/20 mt-4 pt-4">
-            <p className="font-serif text-lg text-white/80">Status Filter</p>
-            <div className="flex flex-wrap gap-2 mt-3">
-              {(["All", "In Stock", "Low Stock", "Out of Stock", "Hidden"] as StockFilter[]).map((f) => (
+          <div className="border-t border-adm-line mt-4 pt-4">
+            <p className="font-montserrat text-[11px] uppercase tracking-[0.15em] text-adm-muted px-2">Status</p>
+            <div className="flex flex-wrap gap-1.5 mt-2">
+              {statusFilters.map((f) => (
                 <button
                   key={f}
                   onClick={() => setStockFilter(f)}
-                  className={`text-[10px] uppercase px-3 py-1.5 rounded-full border ${
-                    stockFilter === f ? "border-cookie text-cookie" : "border-white/20 bg-white/10"
+                  aria-pressed={stockFilter === f}
+                  className={`inline-flex items-center gap-1.5 h-7 px-2.5 rounded-full border font-montserrat text-[11px] transition-all active:scale-95 ${
+                    stockFilter === f ? "bg-cookie text-black border-cookie" : "border-adm-line-strong text-adm-muted hover:border-cookie/50 hover:text-adm-fg"
                   }`}
                 >
                   {f}
+                  <span className="opacity-70 tabular-nums">{filterCount(f)}</span>
                 </button>
               ))}
             </div>
@@ -117,96 +143,147 @@ export default function ProductManager({ mode, startOpen = false }: { mode: "pro
 
         <div className="space-y-6 min-w-0">
           <div className="grid grid-cols-[minmax(0,1fr)] md:grid-cols-2 gap-6">
-            <Panel className="p-5">
+            <Link
+              href="/admin/releases"
+              className="group relative overflow-hidden p-5 rounded-xl border border-adm-line bg-adm-surface transition-all duration-300 hover:-translate-y-1 hover:border-cookie/60 hover:shadow-[0_12px_30px_-12px_rgba(201,142,85,0.45)]"
+            >
               <div className="flex justify-between items-center">
-                <p className="flex items-center gap-2 text-cookie font-montserrat font-semibold tracking-[0.15em] text-sm">
-                  <PiCalendar className="text-xl" aria-hidden="true" /> NEXT DROP
+                <p className="flex items-center gap-2 text-adm-accent font-montserrat font-semibold tracking-[0.15em] text-xs uppercase">
+                  <PiCalendar className="text-lg" aria-hidden="true" /> Next drop
                 </p>
-                <Pill tone="warning">Pending</Pill>
+                {daysToNext !== null && (
+                  <span className="rounded-full bg-cookie/15 text-adm-accent px-2.5 py-1 font-montserrat text-[11px] font-medium">
+                    {daysToNext === 0 ? "Today" : `In ${daysToNext} day${daysToNext === 1 ? "" : "s"}`}
+                  </span>
+                )}
               </div>
-              <p className="font-serif font-semibold text-2xl md:text-[28px] mt-2">{next?.name ?? "No drop scheduled"}</p>
-              <p className="font-montserrat text-[11px] text-white/70 mt-1">{next ? formatRelease(next.release_at) : "Add one in Upcoming Releases"}</p>
-            </Panel>
-            <Panel className="p-5 bg-gradient-to-r from-[#3f3f3f] via-[#3f3f3f] to-cookie flex justify-between">
+              <p className="font-sans font-semibold text-xl md:text-2xl tracking-wide mt-3 text-adm-title">{next?.name ?? "No drop scheduled"}</p>
+              <p className="font-serif italic text-sm text-adm-muted mt-1">{next ? formatRelease(next.release_at) : "Add one in Upcoming Releases"}</p>
+              <PiArrowUpRight className="absolute bottom-4 right-4 text-adm-accent opacity-0 translate-y-1 transition-all duration-300 group-hover:opacity-100 group-hover:translate-y-0" aria-hidden="true" />
+            </Link>
+            <Link
+              href="/admin/releases"
+              className="group relative overflow-hidden p-5 rounded-xl border border-adm-line bg-adm-surface flex justify-between items-center transition-all duration-300 hover:-translate-y-1 hover:border-cookie/60 hover:shadow-[0_12px_30px_-12px_rgba(201,142,85,0.45)]"
+            >
               <div>
-                <p className="flex items-center gap-2 text-cookie font-montserrat font-semibold tracking-[0.15em] text-sm">
-                  <PiClock className="text-xl" aria-hidden="true" /> SCHEDULING QUEUE
+                <p className="flex items-center gap-2 text-adm-accent font-montserrat font-semibold tracking-[0.15em] text-xs uppercase">
+                  <PiClock className="text-lg" aria-hidden="true" /> Scheduling queue
                 </p>
-                <p className="font-serif font-semibold text-xl mt-2">{upcoming.length} Upcoming Release{upcoming.length === 1 ? "" : "s"}</p>
-                <Link href="/admin/releases" className="font-montserrat text-[11px] text-cookie underline">
-                  View Calendar →
-                </Link>
+                <p className="font-sans font-semibold text-xl md:text-2xl tracking-wide mt-3 text-adm-title">
+                  {upcoming.length} upcoming release{upcoming.length === 1 ? "" : "s"}
+                </p>
+                <p className="font-montserrat text-xs text-adm-accent mt-1 group-hover:underline underline-offset-4">View calendar →</p>
               </div>
-              <PiCalendarX className="text-5xl text-white/70" aria-hidden="true" />
-            </Panel>
+              <span className="size-14 rounded-2xl bg-cookie/15 text-adm-accent text-3xl flex items-center justify-center transition-all duration-300 group-hover:bg-cookie group-hover:text-black group-hover:rotate-6 group-hover:scale-110" aria-hidden="true">
+                <PiCalendarCheck />
+              </span>
+            </Link>
           </div>
 
-          <Panel>
-            <div className="p-5">
-              <label className="flex items-center gap-3 bg-[#4a4a4a] h-10 px-4 w-full md:w-[440px]">
-                <PiMagnifyingGlass className="text-xl" aria-hidden="true" />
+          <Panel className="overflow-hidden">
+            <div className="p-4 flex flex-wrap items-center justify-between gap-3 border-b border-adm-line">
+              <label className="flex items-center gap-2 bg-adm-bg border border-adm-line-strong focus-within:border-cookie h-10 px-3 rounded-md w-full md:w-[380px] transition-colors">
+                <PiMagnifyingGlass className="text-lg text-adm-muted" aria-hidden="true" />
                 <input
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Filter Product ID, Name..."
+                  placeholder={mode === "bundles" ? "Search bundles by ID or name" : "Search products by ID or name"}
                   aria-label="Filter products"
-                  className="bg-transparent outline-none font-serif text-sm flex-1"
+                  className="bg-transparent outline-none font-serif text-sm flex-1 placeholder:text-adm-muted"
                 />
+                {query && (
+                  <button onClick={() => setQuery("")} aria-label="Clear search" className="text-adm-muted hover:text-adm-fg">
+                    <PiX />
+                  </button>
+                )}
               </label>
+              <p className="font-montserrat text-xs text-adm-muted">
+                Showing <span className="text-adm-fg font-medium">{shown.length}</span> of {all.length}
+              </p>
             </div>
             <div className="relative overflow-x-auto">
               <table className="w-full">
-                <thead className="bg-[#2a2a2a]">
+                <thead className="bg-adm-raised/50 border-b border-adm-line">
                   <tr>
                     <Th>ID</Th>
-                    <Th>Product Name</Th>
-                    <Th>Type</Th>
+                    <Th>{mode === "bundles" ? "Bundle" : "Product"}</Th>
+                    {mode === "products" && <Th>Type</Th>}
                     <Th>Price</Th>
                     {mode === "bundles" && <Th>MSRP</Th>}
                     <Th>Stock</Th>
                     <Th>Status</Th>
+                    <Th>Visible</Th>
                     <Th>
                       <span className="sr-only">Actions</span>
                     </Th>
                   </tr>
                 </thead>
                 <tbody>
-                  {loading && (
-                    <tr>
-                      <Td className="italic">Loading products…</Td>
-                    </tr>
-                  )}
+                  {loading &&
+                    [0, 1, 2, 3].map((i) => (
+                      <tr key={i}>
+                        <td colSpan={9} className="px-4 py-2">
+                          <div className="h-10 rounded-md bg-adm-raised animate-pulse" />
+                        </td>
+                      </tr>
+                    ))}
                   {loadError && (
                     <tr>
-                      <Td className="text-red-400">{loadError}</Td>
+                      <Td className="text-red-500">{loadError}</Td>
                     </tr>
                   )}
                   {!loading && shown.length === 0 && (
                     <tr>
-                      <Td className="italic">No products match.</Td>
+                      <td colSpan={9} className="px-4 py-10 text-center font-serif italic text-adm-muted">
+                        Nothing matches these filters.
+                      </td>
                     </tr>
                   )}
                   {shown.map((p, i) => (
-                    <tr key={p.productID} className={i % 2 ? "bg-[#3f3f3f]" : "bg-[#4a4a4a]"}>
-                      <Td>{p.sku}</Td>
+                    <tr key={p.productID} className={`group transition-colors hover:bg-adm-raised/50 ${i ? "border-t border-adm-line" : ""} ${p.visible ? "" : "opacity-60"}`}>
+                      <Td className="font-montserrat text-xs text-adm-muted">{p.sku}</Td>
                       <Td>
-                        <span className="flex items-center gap-3 font-montserrat tracking-wider">
-                          <Image src={p.imageUrl} alt="" width={32} height={32} className="w-8 h-8 object-cover" />
+                        <Link href={`/admin/${mode}/${p.productID}`} className="flex items-center gap-3 font-montserrat tracking-wide hover:text-adm-accent transition-colors">
+                          <span className="size-10 rounded-lg overflow-hidden shrink-0 bg-adm-raised">
+                            <Image src={p.imageUrl} alt="" width={40} height={40} className="size-10 object-cover transition-transform duration-300 group-hover:scale-110" />
+                          </span>
                           {p.name}
-                        </span>
+                        </Link>
                       </Td>
-                      <Td>{p.category === "Coffee" ? "Coffee" : p.category === "Bundles" ? "Bundle" : "Cake"}</Td>
-                      <Td>{money(p.price)}</Td>
-                      {mode === "bundles" && <Td className="line-through">{p.msrp ? money(p.msrp) : "—"}</Td>}
+                      {mode === "products" && (
+                        <Td>
+                          <span className="rounded-full bg-adm-raised px-2.5 py-1 font-montserrat text-[11px]">{p.category === "Coffee" ? "Coffee" : "Cake"}</span>
+                        </Td>
+                      )}
+                      <Td className="font-semibold tabular-nums">{money(p.price)}</Td>
+                      {mode === "bundles" && <Td className="line-through text-adm-muted">{p.msrp ? money(p.msrp) : "—"}</Td>}
                       <Td>
-                        <input
-                          type="number"
-                          min={0}
-                          value={p.stock}
-                          onChange={(e) => updateInventory(p.productID, { stock: Math.max(0, Number(e.target.value)) })}
-                          aria-label={`Stock for ${p.name}`}
-                          className="w-16 bg-[#2a2a2a] border border-white/20 rounded-sm px-2 py-1"
-                        />
+                        <div className="inline-flex items-center rounded-lg border border-adm-line-strong overflow-hidden">
+                          <button
+                            type="button"
+                            onClick={() => updateInventory(p.productID, { stock: Math.max(0, p.stock - 1) })}
+                            aria-label={`One less ${p.name}`}
+                            className="size-8 flex items-center justify-center text-adm-muted hover:bg-cookie/15 hover:text-adm-accent transition-colors"
+                          >
+                            <PiMinus />
+                          </button>
+                          <input
+                            type="number"
+                            min={0}
+                            value={p.stock}
+                            onChange={(e) => updateInventory(p.productID, { stock: Math.max(0, Number(e.target.value)) })}
+                            aria-label={`Stock for ${p.name}`}
+                            className="w-12 h-8 bg-transparent text-center font-montserrat text-sm tabular-nums outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => updateInventory(p.productID, { stock: p.stock + 1 })}
+                            aria-label={`One more ${p.name}`}
+                            className="size-8 flex items-center justify-center text-adm-muted hover:bg-cookie/15 hover:text-adm-accent transition-colors"
+                          >
+                            <PiPlus />
+                          </button>
+                        </div>
                       </Td>
                       <Td>
                         {!p.visible ? (
@@ -214,23 +291,22 @@ export default function ProductManager({ mode, startOpen = false }: { mode: "pro
                         ) : p.stock === 0 ? (
                           <Pill tone="danger">Out of stock</Pill>
                         ) : p.stock <= (p.lowStockAlert ?? LOW_STOCK) ? (
-                          <Pill tone="warning">Low stock ({p.stock})</Pill>
+                          <Pill tone="warning">Low stock</Pill>
                         ) : (
-                          <Pill>{p.stock} in stock</Pill>
+                          <Pill tone="success">In stock</Pill>
                         )}
                       </Td>
                       <Td>
-                        <div className="flex items-center gap-3">
-                          <button
-                            onClick={() => updateInventory(p.productID, { visible: !p.visible })}
-                            className="text-xs underline text-cookie"
-                          >
-                            {p.visible ? "Hide" : "Show"}
-                          </button>
-                          <Link href={`/admin/${mode}/${p.productID}`} aria-label={`Edit ${p.name}`} className="text-lg">
-                            <PiPencilSimple />
-                          </Link>
-                        </div>
+                        <Switch on={p.visible} onChange={(visible) => updateInventory(p.productID, { visible })} label={`Show ${p.name} in the store`} />
+                      </Td>
+                      <Td>
+                        <Link
+                          href={`/admin/${mode}/${p.productID}`}
+                          aria-label={`Edit ${p.name}`}
+                          className="size-8 rounded-lg flex items-center justify-center text-lg text-adm-muted hover:bg-cookie/15 hover:text-adm-accent transition-colors"
+                        >
+                          <PiPencilSimple />
+                        </Link>
                       </Td>
                     </tr>
                   ))}
@@ -331,7 +407,7 @@ function ProductForm({
           setSaving(false);
           if (err) setError(err);
         }}
-        className="bg-[#2a2a2a] border border-cookie w-full max-w-lg max-h-[90vh] overflow-y-auto p-6 space-y-4"
+        className="bg-adm-surface border border-adm-line rounded-xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto p-6 space-y-4"
       >
         <div className="flex justify-between items-center">
           <h2 className="font-sans font-semibold text-xl tracking-[0.15em] uppercase">{product.name ? "Edit product" : "New product"}</h2>
@@ -360,7 +436,7 @@ function ProductForm({
               <select
                 value={p.category}
                 onChange={(e) => setP({ ...p, category: e.target.value as Category })}
-                className="w-full h-10 bg-[#2a2a2a] border border-cookie rounded-sm px-3 font-serif text-sm"
+                className="w-full h-10 bg-adm-bg border border-adm-line-strong rounded-md outline-none focus:border-cookie focus:ring-2 focus:ring-cookie/25 px-3 font-serif text-sm"
               >
                 {(["Cakes", "Coffee", "Bundles", "Limited"] as Category[]).map((c) => (
                   <option key={c}>{c}</option>
@@ -373,7 +449,7 @@ function ProductForm({
                 value={p.description}
                 onChange={(e) => setP({ ...p, description: e.target.value })}
                 rows={3}
-                className="w-full bg-[#2a2a2a] border border-cookie rounded-sm px-3 py-2 font-serif text-sm"
+                className="w-full bg-adm-bg border border-adm-line-strong rounded-md outline-none focus:border-cookie focus:ring-2 focus:ring-cookie/25 px-3 py-2 font-serif text-sm"
               />
             </label>
             <fieldset>
@@ -421,7 +497,7 @@ function ProductForm({
         </label>
         {error && <p className="text-red-400 text-sm">{error}</p>}
         <div className="flex justify-end gap-3 pt-2">
-          <button type="button" onClick={onClose} className="px-4 h-10 border border-white/30 rounded-sm text-sm">
+          <button type="button" onClick={onClose} className="px-4 h-10 border border-white/30 rounded-md text-sm">
             Cancel
           </button>
           <ButtonGold type="submit" disabled={saving || uploading}>

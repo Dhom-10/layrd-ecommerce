@@ -8,37 +8,64 @@ import { summarizeCustomers } from "@/lib/adminStats";
 import { PageTitle, Panel, StatCard, Td, Th } from "../ui";
 import AccountRoles from "../AccountRoles";
 
-export default function AdminCustomersPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
-  const { q } = use(searchParams);
+export default function AdminCustomersPage({ searchParams }: { searchParams: Promise<{ q?: string; type?: string }> }) {
+  const { q, type: typeParam } = use(searchParams);
   const [query, setQuery] = useState(q ?? "");
   const { orders, loading } = useAdmin();
   const customers = summarizeCustomers(orders);
   // Stars are a quick personal marker kept in this session
   const [starred, setStarred] = useState<string[]>([]);
-  const [type, setType] = useState<"All" | "Retail" | "Wholesale">("All");
+  const [type, setType] = useState<"All" | "Retail" | "Wholesale">(typeParam === "Wholesale" || typeParam === "Retail" ? typeParam : "All");
+  // Turned on by the "Active this month" card
+  const [activeOnly, setActiveOnly] = useState(false);
+  const thisMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString();
 
   const shown = customers.filter(
     (c) =>
       (type === "All" || c.type === type) &&
+      (!activeOnly || c.lastOrder >= thisMonth) &&
       `${c.id} ${c.name} ${c.email}`.toLowerCase().includes(query.trim().toLowerCase())
   );
   const totalOrders = customers.reduce((n, c) => n + c.orders, 0);
   const avg = totalOrders ? customers.reduce((n, c) => n + c.totalSpent, 0) / totalOrders : 0;
-  const thisMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString();
 
   return (
     <>
       <PageTitle title="Customers" subtitle="View customers, track orders, refunds" />
-      <div className="grid grid-cols-[minmax(0,1fr)] sm:grid-cols-2 xl:grid-cols-4 gap-5 md:gap-10">
-        <StatCard label="Customers" value={String(customers.length)} icon={<PiEnvelope />} />
-        <StatCard label="Avg order" value={money(avg)} icon={<PiTote />} />
-        <StatCard label="Active this month" value={String(customers.filter((c) => c.lastOrder >= thisMonth).length)} icon={<PiIdentificationCard />} />
-        <StatCard label="Wholesale" value={String(customers.filter((c) => c.type === "Wholesale").length)} icon={<PiStorefront />} />
+      <div className="grid grid-cols-2 xl:grid-cols-4 gap-4 md:gap-6">
+        <StatCard
+          label="Customers"
+          value={String(customers.length)}
+          icon={<PiEnvelope />}
+          note="Show everyone"
+          active={type === "All" && !activeOnly}
+          onClick={() => {
+            setType("All");
+            setActiveOnly(false);
+          }}
+        />
+        <StatCard label="Avg order" value={money(avg)} icon={<PiTote />} note="See all orders" href="/admin/orders" />
+        <StatCard
+          label="Active this month"
+          value={String(customers.filter((c) => c.lastOrder >= thisMonth).length)}
+          icon={<PiIdentificationCard />}
+          note={activeOnly ? "Filter on · click to clear" : "Ordered since the 1st"}
+          active={activeOnly}
+          onClick={() => setActiveOnly((a) => !a)}
+        />
+        <StatCard
+          label="Wholesale"
+          value={String(customers.filter((c) => c.type === "Wholesale").length)}
+          icon={<PiStorefront />}
+          note="Show wholesale only"
+          active={type === "Wholesale"}
+          onClick={() => setType((t) => (t === "Wholesale" ? "All" : "Wholesale"))}
+        />
       </div>
 
       <Panel className="mt-8">
         <div className="flex flex-col md:flex-row gap-4 md:items-center justify-between p-5">
-          <label className="flex items-center gap-3 bg-[#2a2a2a] rounded-lg h-11 px-4 w-full md:w-[340px]">
+          <label className="flex items-center gap-3 bg-adm-raised rounded-lg h-11 px-4 w-full md:w-[340px]">
             <PiMagnifyingGlass className="text-xl" aria-hidden="true" />
             <input
               value={query}
@@ -62,7 +89,7 @@ export default function AdminCustomersPage({ searchParams }: { searchParams: Pro
         </div>
         <div className="relative overflow-x-auto">
           <table className="w-full">
-            <thead className="bg-[#2a2a2a]">
+            <thead className="bg-adm-raised">
               <tr>
                 <Th>
                   <span className="sr-only">Starred</span>
@@ -88,7 +115,7 @@ export default function AdminCustomersPage({ searchParams }: { searchParams: Pro
                 </tr>
               )}
               {shown.map((c, i) => (
-                <tr key={c.email} className={i % 2 ? "bg-[#3f3f3f]" : "bg-[#4a4a4a]"}>
+                <tr key={c.email} className={i % 2 ? "bg-adm-surface" : "bg-adm-raised"}>
                   <Td>
                     <button
                       onClick={() => setStarred((list) => (list.includes(c.email) ? list.filter((x) => x !== c.email) : [...list, c.email]))}

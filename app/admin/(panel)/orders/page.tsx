@@ -29,7 +29,7 @@ export default function AdminOrdersPage({ searchParams }: { searchParams: Promis
 
       <Panel className="mt-8">
         <div className="flex flex-col md:flex-row gap-4 md:items-center justify-between px-6 py-5">
-          <label className="flex items-center gap-3 bg-[#2a2a2a] h-10 px-4 w-full md:w-[340px]">
+          <label className="flex items-center gap-3 bg-adm-raised h-10 px-4 w-full md:w-[340px]">
             <PiMagnifyingGlass className="text-xl" aria-hidden="true" />
             <input
               value={query}

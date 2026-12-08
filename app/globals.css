@@ -33,6 +33,18 @@
   --color-field-dark: var(--field-dark);
   --color-placeholder: var(--placeholder);
 
+  /* Admin panel theme (values switch with .admin-light) */
+  --color-adm-bg: var(--adm-bg);
+  --color-adm-panel: var(--adm-panel);
+  --color-adm-surface: var(--adm-surface);
+  --color-adm-raised: var(--adm-raised);
+  --color-adm-line: var(--adm-line);
+  --color-adm-line-strong: var(--adm-line-strong);
+  --color-adm-fg: var(--adm-fg);
+  --color-adm-muted: var(--adm-muted);
+  --color-adm-title: var(--adm-title);
+  --color-adm-accent: var(--adm-accent);
+
   /* Source Sans 3 = titles / buttons, Source Serif 4 = body + italic headings */
   --font-sans: var(--font-source-sans);
   --font-serif: var(--font-source-serif);
@@ -68,12 +80,45 @@ body {
   text-transform: uppercase;
 }
 
-/* Admin light mode: flips the dark dashboard while keeping photos natural */
-.admin-light {
-  filter: invert(1) hue-rotate(180deg);
+/* Admin panel theme. Dark by default; .admin-light swaps in real light colours. */
+.admin-theme {
+  --adm-bg: #141414;
+  --adm-panel: #1a1a1a;
+  --adm-surface: #202020;
+  --adm-raised: #2a2a2a;
+  --adm-line: rgb(255 255 255 / 0.08);
+  --adm-line-strong: rgb(255 255 255 / 0.16);
+  --adm-fg: #f3efe9;
+  --adm-muted: rgb(243 239 233 / 0.6);
+  --adm-title: #f7e5ce;
+  --adm-accent: #e3b183;
+  color-scheme: dark;
 }
-.admin-light img {
-  filter: invert(1) hue-rotate(180deg);
+.admin-theme.admin-light {
+  --adm-bg: #f7f1e9;
+  --adm-panel: #fffaf4;
+  --adm-surface: #ffffff;
+  --adm-raised: #f3e8da;
+  --adm-line: rgb(28 28 28 / 0.08);
+  --adm-line-strong: rgb(28 28 28 / 0.16);
+  --adm-fg: #1c1c1c;
+  --adm-muted: rgb(28 28 28 / 0.6);
+  --adm-title: #3b1e0c;
+  --adm-accent: #8a5523;
+  /* Older admin pages use text-white/xx and border-white/xx: make those dark here */
+  --color-white: #1c1c1c;
+  color-scheme: light;
+}
+
+/* Admin revenue chart: line draws in, area fades in, hovered point pulses */
+@keyframes adm-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes adm-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes adm-pulse { 0%, 100% { transform: scale(0.8); opacity: 0.9; } 50% { transform: scale(1.15); opacity: 0.4; } }
+.adm-chart-draw { stroke-dasharray: 1; animation: adm-draw 900ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.adm-chart-fade { animation: adm-fade 900ms ease-out 200ms both; }
+.adm-chart-pulse { transform-box: fill-box; transform-origin: center; animation: adm-pulse 1.6s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .adm-chart-draw, .adm-chart-fade, .adm-chart-pulse { animation: none; }
 }
 
 /* Animated LÄYRD logo (app/components/AnimatedLogo.tsx) */

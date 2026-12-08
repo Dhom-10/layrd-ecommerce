@@ -75,7 +75,7 @@ export default function MonthlyProfit({ orders }: { orders: AdminOrderFull[] }) 
         <h2 className="font-sans font-semibold text-xl tracking-[0.15em] uppercase">Monthly Revenue & Expenses</h2>
         <p className="font-montserrat text-xs text-white/60 mb-4">Paid orders minus the expenses you enter (before tax).</p>
         <table className="w-full">
-          <thead className="bg-[#2a2a2a]">
+          <thead className="bg-adm-raised">
             <tr>
               <Th>Month</Th>
               <Th>Revenue</Th>
@@ -85,7 +85,7 @@ export default function MonthlyProfit({ orders }: { orders: AdminOrderFull[] }) 
           </thead>
           <tbody>
             {rows.map((r, i) => (
-              <tr key={r.label} className={i % 2 ? "bg-[#3f3f3f]" : "bg-[#4a4a4a]"}>
+              <tr key={r.label} className={i % 2 ? "bg-adm-surface" : "bg-adm-raised"}>
                 <Td>{r.label}</Td>
                 <Td className="text-green-400">{money(r.rev)}</Td>
                 <Td className="text-red-300">{money(r.spent)}</Td>
@@ -111,7 +111,7 @@ export default function MonthlyProfit({ orders }: { orders: AdminOrderFull[] }) 
             <select
               value={form.category}
               onChange={(e) => setForm({ ...form, category: e.target.value })}
-              className="mt-1 w-full h-10 bg-[#2a2a2a] border border-cookie rounded-sm px-3 font-serif text-sm text-white"
+              className="mt-1 w-full h-10 bg-adm-bg border border-adm-line-strong rounded-md outline-none focus:border-cookie focus:ring-2 focus:ring-cookie/25 px-3 font-serif text-sm text-white"
             >
               {CATEGORIES.map((c) => (
                 <option key={c}>{c}</option>

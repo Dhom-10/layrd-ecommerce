@@ -71,7 +71,7 @@ export default function OrderDetails({ order, onClose }: { order: AdminOrderFull
 
   return (
     <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label={`Order ${order.id}`} onClick={onClose}>
-      <div onClick={(e) => e.stopPropagation()} className="bg-[#2a2a2a] border border-cookie w-full max-w-xl max-h-[90vh] overflow-y-auto p-6 space-y-5">
+      <div onClick={(e) => e.stopPropagation()} className="bg-adm-surface border border-adm-line rounded-xl shadow-2xl w-full max-w-xl max-h-[90vh] overflow-y-auto p-6 space-y-5">
         <div className="flex justify-between items-start gap-4">
           <div>
             <h2 className="font-sans font-semibold text-xl tracking-[0.15em] uppercase">Order {order.id}</h2>
@@ -137,7 +137,7 @@ export default function OrderDetails({ order, onClose }: { order: AdminOrderFull
               </ul>
             </section>
 
-            <section className="font-serif text-sm space-y-1 border-t border-cookie/50 pt-3">
+            <section className="font-serif text-sm space-y-1 border-t border-adm-line-strong pt-3">
               <p className="flex justify-between">
                 <span>Subtotal</span>
                 <span>{money(n(row.subtotal))}</span>
